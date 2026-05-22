@@ -55,26 +55,34 @@ body {
 /* ---- Choice grid ---- */
 .choices {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-auto-rows: 1fr;
-  gap: 0.4rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
   width: 100%;
+  height: 100%;
   /* Equal-row layout: rows must not stretch with content, otherwise a single
    * long answer makes every row taller and the popup re-flows on each
    * question. */
   align-items: stretch;
   min-width: 0;
 }
-/* Single-column layout for tall/narrow windows */
+/* Single-column layout for last-resort tall/narrow emergency fallback */
 .choices-single {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
   width: 100%;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
+}
+
+.choices-single .choice-btn {
+  flex: 1 1 0;
 }
 
 .choice-btn {
+  min-height: 0;
   border-radius: 1rem;
   border: 1px solid #1a2840;
   background: var(--surface);
@@ -83,15 +91,14 @@ body {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  padding: 0.7rem 0.75rem;
-  gap: 0.15rem;
+  padding: clamp(0.45rem, 1.4vmin, 0.7rem) clamp(0.55rem, 1.5vmin, 0.75rem);
+  gap: 0.12rem;
   transition: border-color 0.15s, background 0.15s, opacity 0.2s;
   text-align: left;
   position: relative;
   width: 100%;
   height: 100%;
   min-width: 0;
-  min-height: 3.5rem;
   overflow: hidden;
 }
 .choice-btn:hover:not(:disabled) {
@@ -121,8 +128,8 @@ body {
 .choice-num-wrong   { background: rgba(239,68,68,0.15)  !important; color: var(--wrong)   !important; }
 
 .choice-text {
-  font-size: 1rem; font-weight: 600; color: var(--text);
-  font-family: 'Noto Sans JP', sans-serif; line-height: 1.2;
+  font-size: clamp(0.82rem, 2.35vmin, 1.08rem); font-weight: 600; color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif; line-height: 1.16;
   word-break: break-word;
   overflow-wrap: anywhere;
   /* Cap visible choice text at 3 lines so a very long entry never pushes the
@@ -138,10 +145,10 @@ body {
   width: 100%;
 }
 .choice-sub {
-  font-size: 1rem; color: transparent;
+  font-size: clamp(0.72rem, 1.9vmin, 0.95rem); color: transparent;
   padding-left: 2rem;
   font-family: 'Noto Sans JP', sans-serif;
-  height: 1.4rem; overflow: hidden; white-space: nowrap;
+  height: 1.25rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   transition: color 0.2s;
 }
 .choice-sub-visible { color: var(--text) !important; font-weight: 600; }
@@ -155,14 +162,15 @@ body {
 
 /* ---- Question ---- */
 .question-region {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
+  overflow: hidden;
 }
 
 .question-scroll-area {
@@ -173,22 +181,17 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable both-edges;
-  /* Keep the prompt visually lower than the top bar in compact quiz windows.
-   * The previous centered layout put the selected word too high (near the top
-   * edge of the question area), so use top padding as the vertical offset while
-   * still allowing overflow scrolling for long questions. */
-  padding-top: clamp(2.8rem, 11vmin, 5rem);
+  gap: 4px;
+  overflow: hidden;
+  /* Keep the prompt compact so the fixed answer grid remains visible. */
+  padding-top: clamp(0.3rem, 2vmin, 1.2rem);
 }
 
 .question-text {
   /* Use vmin instead of vw so the question scales predictably with both popup
    * width and height. This keeps text responsive when users resize the quiz
    * window vertically, not only horizontally. */
-  font-size: clamp(1.8rem, 7.8vmin, 50px);
+  font-size: clamp(1.75rem, 6.2vmin, 44px);
   font-weight: 700;
   text-align: center;
   line-height: 1.15;
@@ -198,8 +201,8 @@ body {
   font-family: 'Noto Sans JP', 'Segoe UI', sans-serif;
   width: 100%;
   max-width: 100%;
-  max-height: none;
-  overflow: visible;
+  max-height: 3.8em;
+  overflow: hidden;
   padding: 0 0.25rem;
 }
 
@@ -208,7 +211,7 @@ body {
  * layouts below. */
 @media (min-width: 900px) and (min-height: 650px) {
   .question-text {
-    font-size: clamp(2.6rem, 8vmin, 72px);
+    font-size: clamp(2.4rem, 6.8vmin, 64px);
   }
 }
 
@@ -253,8 +256,8 @@ body {
 }
 
 /* Very compact quiz popups should preserve metadata tags. The quiz window is
- * clamped to 300×340, so compact mode shrinks tag spacing/text instead of
- * hiding tags at the minimum supported size. */
+ * clamped to a practical minimum, so compact mode shrinks tag spacing/text
+ * instead of hiding tags at the minimum supported size. */
 @media (max-width: 380px), (max-height: 340px) {
   .question-scroll-area {
     justify-content: flex-start;
@@ -277,12 +280,11 @@ body {
   }
 
   .choices {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 
   .choice-btn {
-    min-height: 3rem;
     padding: 0.45rem 0.55rem;
     border-radius: 0.8rem;
   }

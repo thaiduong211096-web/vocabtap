@@ -458,8 +458,8 @@ async function captureWord(word: string, sourceUrl: string, context = '', lookup
 
 // ---------- Quiz window ----------
 
-const QUIZ_POPUP_MIN_WIDTH = 300
-const QUIZ_POPUP_MIN_HEIGHT = 340
+const QUIZ_POPUP_MIN_WIDTH = 520
+const QUIZ_POPUP_MIN_HEIGHT = 620
 const QUIZ_POPUP_MAX_WIDTH = 900
 const QUIZ_POPUP_MAX_HEIGHT = 760
 const QUIZ_OPEN_DEDUPE_WINDOW_MS = 1200

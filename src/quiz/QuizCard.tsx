@@ -770,6 +770,7 @@ export default function QuizCard() {
   const [deckSourceLang, setDeckSourceLang] = useState<LanguageCode>('ja')
   const [hiddenV2Diagnostics, setHiddenV2Diagnostics] = useState<HiddenInternalV2Diagnostics | null>(null)
   const [integritySummary, setIntegritySummary] = useState<IntegrityLogSummary | null>(null)
+  const [showHiddenV2DiagnosticsDetails, setShowHiddenV2DiagnosticsDetails] = useState(false)
 
   const inputRef        = useRef<HTMLInputElement>(null)
   const advanceTimer    = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -1990,15 +1991,13 @@ export default function QuizCard() {
         display: 'flex',
         flexDirection: 'column',
         width: '100vw',
-        minWidth: 300,
-        minHeight: 340,
+        minWidth: 520,
+        minHeight: 620,
         height: '100vh',
         boxSizing: 'border-box',
-        padding: '10px 12px 6px',
+        padding: '10px 12px 8px',
         gap: 6,
-        overflowY: 'auto',
-        overflowX: 'hidden',
-        overscrollBehavior: 'contain',
+        overflow: 'hidden',
       }}
     >
 
@@ -2121,42 +2120,65 @@ export default function QuizCard() {
       </div>
 
       {/* Answer area */}
-      <div style={{ flex: '0 0 auto', maxHeight: '58vh', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', overscrollBehavior: 'contain' }}>
+      <div style={{ flex: '0 0 clamp(250px, 45vh, 340px)', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6, overflow: 'hidden' }}>
         {hiddenV2Diagnostics && (
           <div
             style={{
-              margin: '0 0 6px',
-              padding: '6px 8px',
+              flex: '0 0 auto',
+              padding: '4px 8px',
               borderRadius: 8,
               border: hiddenV2Diagnostics.fallbackReason ? '1px solid rgba(248,113,113,0.55)' : '1px solid rgba(56,189,248,0.45)',
               background: hiddenV2Diagnostics.fallbackReason ? 'rgba(127,29,29,0.22)' : 'rgba(8,47,73,0.28)',
               color: resolveTheme(settings.theme) === 'light' ? '#0f172a' : '#e0f2fe',
-              fontSize: '0.58rem',
-              lineHeight: 1.28,
-              maxHeight: 128,
-              overflowY: 'auto',
-              overflowX: 'hidden',
-              overscrollBehavior: 'contain',
-              wordBreak: 'break-word',
+              fontSize: '0.66rem',
+              lineHeight: 1.25,
+              overflow: 'hidden',
             }}
           >
-            <div style={{ fontWeight: 800 }}>
-              {hiddenV2Diagnostics.fallbackReason ? `Internal V2 fallback: ${hiddenV2Diagnostics.fallbackReason}` : 'Internal V2 dry-run: validated; writes disabled'}
-            </div>
-            <div>{`config: ${JSON.stringify(hiddenV2Diagnostics.config)} loaded: ${hiddenV2Diagnostics.configLoaded} source: ${hiddenV2Diagnostics.storageSource}`}</div>
-            <div>{`rawConfig: ${JSON.stringify(hiddenV2Diagnostics.rawConfig)} devBuild: ${hiddenV2Diagnostics.devBuildDetected} manifest: ${hiddenV2Diagnostics.manifestName ?? 'unknown'}`}</div>
-            <div>{`ids: ${hiddenV2Diagnostics.selectedWordIds.slice(0, 8).join(', ') || 'none'}`}</div>
-            <div>{`roles: ${JSON.stringify(hiddenV2Diagnostics.itemRoles)} pools: ${JSON.stringify(hiddenV2Diagnostics.poolDistribution)}`}</div>
-            <div>{`commands: ${JSON.stringify(hiddenV2Diagnostics.compatibilityCommands)} overlapWithV1: ${hiddenV2Diagnostics.overlapWithV1}`}</div>
-            {hiddenV2Diagnostics.warnings.length > 0 && <div>{`warnings: ${hiddenV2Diagnostics.warnings.join(' | ')}`}</div>}
-            {integritySummary && (
-              <div style={{ marginTop: 6, borderTop: '1px solid rgba(125,211,252,0.35)', paddingTop: 6 }}>
-                <div>{`Integrity warnings: ${integritySummary.integrityWarnings.slice(0, 4).join(' | ') || 'none'}`}</div>
-                <div>{`Ghost reviews: ${integritySummary.ghostReviews.slice(0, 4).join(' | ') || 'none'}`}</div>
-                <div>{`Wrong hidden as correct: ${integritySummary.wrongHiddenAsCorrect.slice(0, 4).join(' | ') || 'none'}`}</div>
-                <div>{`V1/V2 divergence: ${integritySummary.v1V2Divergence.slice(0, 4).join(' | ') || 'none'}`}</div>
-                <div>{`Dry-run: patch generated but not applied: ${integritySummary.dryRunPatchNotApplied.slice(0, 4).join(' | ') || 'none'}`}</div>
-                <div>{`Suspicious words: ${integritySummary.suspiciousWordIds.join(', ') || 'none'} logKey: ${INTERNAL_V2_INTEGRITY_LOG_KEY}`}</div>
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation()
+                setShowHiddenV2DiagnosticsDetails((prev) => !prev)
+              }}
+              style={{
+                width: '100%',
+                padding: 0,
+                border: 0,
+                background: 'transparent',
+                color: 'inherit',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                font: 'inherit',
+                fontWeight: 800,
+                textAlign: 'left',
+              }}
+              aria-expanded={showHiddenV2DiagnosticsDetails}
+            >
+              <span>{hiddenV2Diagnostics.fallbackReason ? `Internal V2 fallback · ${hiddenV2Diagnostics.fallbackReason}` : 'Internal V2 dry-run · validated · writes disabled'}</span>
+              <span aria-hidden="true">{showHiddenV2DiagnosticsDetails ? '▴' : '▾'}</span>
+            </button>
+            {showHiddenV2DiagnosticsDetails && (
+              <div style={{ marginTop: 5, maxHeight: 128, overflowY: 'auto', overflowX: 'hidden', overscrollBehavior: 'contain', wordBreak: 'break-word' }}>
+                <div>{`config: ${JSON.stringify(hiddenV2Diagnostics.config)} loaded: ${hiddenV2Diagnostics.configLoaded} source: ${hiddenV2Diagnostics.storageSource}`}</div>
+                <div>{`rawConfig: ${JSON.stringify(hiddenV2Diagnostics.rawConfig)} devBuild: ${hiddenV2Diagnostics.devBuildDetected} manifest: ${hiddenV2Diagnostics.manifestName ?? 'unknown'}`}</div>
+                <div>{`ids: ${hiddenV2Diagnostics.selectedWordIds.slice(0, 8).join(', ') || 'none'}`}</div>
+                <div>{`roles: ${JSON.stringify(hiddenV2Diagnostics.itemRoles)} pools: ${JSON.stringify(hiddenV2Diagnostics.poolDistribution)}`}</div>
+                <div>{`commands: ${JSON.stringify(hiddenV2Diagnostics.compatibilityCommands)} overlapWithV1: ${hiddenV2Diagnostics.overlapWithV1}`}</div>
+                {hiddenV2Diagnostics.warnings.length > 0 && <div>{`warnings: ${hiddenV2Diagnostics.warnings.join(' | ')}`}</div>}
+                {integritySummary && (
+                  <div style={{ marginTop: 6, borderTop: '1px solid rgba(125,211,252,0.35)', paddingTop: 6 }}>
+                    <div>{`Integrity warnings: ${integritySummary.integrityWarnings.slice(0, 4).join(' | ') || 'none'}`}</div>
+                    <div>{`Ghost reviews: ${integritySummary.ghostReviews.slice(0, 4).join(' | ') || 'none'}`}</div>
+                    <div>{`Wrong hidden as correct: ${integritySummary.wrongHiddenAsCorrect.slice(0, 4).join(' | ') || 'none'}`}</div>
+                    <div>{`V1/V2 divergence: ${integritySummary.v1V2Divergence.slice(0, 4).join(' | ') || 'none'}`}</div>
+                    <div>{`Dry-run: patch generated but not applied: ${integritySummary.dryRunPatchNotApplied.slice(0, 4).join(' | ') || 'none'}`}</div>
+                    <div>{`Suspicious words: ${integritySummary.suspiciousWordIds.join(', ') || 'none'} logKey: ${INTERNAL_V2_INTEGRITY_LOG_KEY}`}</div>
+                  </div>
+                )}
               </div>
             )}
           </div>
