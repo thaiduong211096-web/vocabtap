@@ -1,0 +1,37 @@
+{
+  "ignore": {
+    "rules": [
+      "react-doctor/rendering-hydration-mismatch-time",
+      "react-doctor/async-await-in-loop",
+      "react-doctor/async-parallel",
+      "react-doctor/js-combine-iterations",
+      "react-doctor/design-no-bold-heading",
+      "react-doctor/design-no-em-dash-in-jsx-text",
+      "react-doctor/no-wide-letter-spacing",
+      "react-doctor/js-batch-dom-css",
+      "react-doctor/no-layout-transition-inline",
+      "jsx-a11y/no-autofocus",
+      "react-doctor/no-prevent-default",
+      "react-doctor/design-no-vague-button-label",
+      "react-doctor/rerender-state-only-in-handlers",
+      "react-doctor/no-derived-state-effect",
+      "react-doctor/rerender-functional-setstate",
+      "react-doctor/no-effect-chain",
+      "react-doctor/no-tiny-text",
+      "react-doctor/no-inline-exhaustive-style",
+      "react-doctor/no-cascading-set-state",
+      "react-doctor/prefer-useReducer",
+      "react-doctor/no-giant-component"
+    ],
+    "overrides": [
+      {
+        "files": ["src/quiz/QuizCard.tsx"],
+        "rules": ["jsx-a11y/no-static-element-interactions"]
+      },
+      {
+        "files": ["src/background/index.ts"],
+        "rules": ["react-doctor/async-defer-await"]
+      }
+    ]
+  }
+}

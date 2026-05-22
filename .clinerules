@@ -1,0 +1,50 @@
+Critical: Never inspect the whole repository. Always use RTK first.
+
+Use RTK commands when inspecting project:
+- rtk git status
+- rtk git diff --stat
+- rtk git diff
+- rtk ls
+- rtk read <file>
+- rtk grep "<keyword>" .
+
+Do not read unless explicitly requested:
+- dist/
+- dist-chrome/
+- dist-firefox/
+- release/
+- temp-ecc/
+- dictionary*.json
+- *.zip
+- *.mp3
+- .claude/
+
+Focus mainly on:
+- src/
+- manifest.json
+- package.json
+- vite.config.ts
+
+Workflow:
+- Work on one small task at a time.
+- Do not analyze entire repo.
+- Before editing, say which files will be changed.
+- Prefer minimal targeted fixes.
+- Do not rewrite large components unless necessary.
+- Do not change storage/sync logic unless explicitly asked.
+
+VocabTap-specific:
+- Do not reset user vocabulary, groups, quiz history, or sync state.
+- Keep popup compact and responsive.
+- Keep quiz answer grid stable.
+- Do not break Chrome extension MV3.
+Always use RTK before inspecting code.
+Never scan the whole repository.
+Never read dist/, release/, dictionary*.json, *.zip, *.mp3.
+Use rtk grep and rtk read instead of opening many files.
+Work on one small task at a time.
+If terminal output is empty, do not retry more than once.
+
+Versioning and release builds:
+- Always update the version number whenever there is any code change.
+- When creating a new version, always generate both dist-chrome/ and dist-firefox/ build outputs.

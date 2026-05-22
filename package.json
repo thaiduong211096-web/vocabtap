@@ -1,0 +1,42 @@
+{
+  "name": "quizzz",
+  "version": "1.9.13",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build && node tools/restore-chrome-manifest.mjs",
+    "build:v2-dev": "tsc && vite build --config vite.config.v2-dev.mts",
+    "build-firefox": "tsc && vite build && node tools/restore-chrome-manifest.mjs && node tools/build-firefox-manifest.mjs",
+    "build-release": "tsc && vite build && node tools/restore-chrome-manifest.mjs && node tools/snapshot-dist.mjs dist-chrome && node tools/build-firefox-manifest.mjs && node tools/snapshot-dist.mjs dist-firefox",
+    "test:quiz-outcome": "node tools/test-quiz-outcome-source-of-truth.mjs",
+    "test:auto-quiz": "node tools/test-auto-quiz.mjs",
+    "test:sync-merge": "node tools/test-sync-merge.mjs",
+    "preview:v2-quiz": "tsx tools/preview-v2-quiz-core.ts",
+    "compare:v1-v2-quiz": "tsx --tsconfig tools/tsconfig.json tools/compare-v1-v2-quiz.ts",
+    "pack-release": "node tools/pack-release.mjs",
+    "pack-source": "node tools/pack-source.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "firebase": "^12.11.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "^2.0.0-beta.23",
+    "@frontman-ai/vite": "^0.5.4",
+    "@stagewise/toolbar": "^0.6.3",
+    "@types/chrome": "^0.0.268",
+    "@types/node": "^25.9.1",
+    "@types/react": "^18.3.1",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.1",
+    "archiver": "^7.0.1",
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.4",
+    "tsx": "^4.22.3",
+    "typescript": "^5.4.5",
+    "vite": "^5.2.12"
+  }
+}

@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<title>VocabTap Stats — UI Test v3 (đổi thứ tự panel)</title>
+<style>
+:root {
+  --bg:        #0d1625;
+  --bg-deep:   #080e1a;
+  --surface:   #0a1525;
+  --surface-2: #0f1c30;
+  --surface-soft: #0a1525;
+  --border:    #1e2d45;
+  --text:      #e2e8f0;
+  --text-muted:#94a3b8;
+  --text-mute: #475569;
+  --accent:    #38bdf8;
+  --accent-strong: #7dd3fc;
+}
+:root[data-theme="light"] {
+  --bg:        #f1f5f9;
+  --bg-deep:   #e2e8f0;
+  --surface:   #ffffff;
+  --surface-2: #f8fafc;
+  --surface-soft: #ffffff;
+  --border:    #d7e2ee;
+  --text:      #0f172a;
+  --text-muted:#475569;
+  --text-mute: #94a3b8;
+  --accent:    #0284c7;
+  --accent-strong: #0369a1;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  font-size: 14px;
+}
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 24px 80px;
+}
+.page-head {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 22px;
+}
+.page-title { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.page-sub   { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tool-group {
+  display: flex; gap: 4px; padding: 3px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+}
+.tool-btn {
+  padding: 6px 12px; border-radius: 9px; border: none; background: transparent;
+  color: var(--text-muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.tool-btn.active { background: var(--surface-2); color: var(--accent); }
+.tool-btn:hover:not(.active) { color: var(--text); }
+
+.compare {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start;
+}
+@media (max-width: 1080px) { .compare { grid-template-columns: 1fr; } }
+.col { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.col-label {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot-before { background: #f87171; }
+.dot-after  { background: #22c55e; }
+
+/* Stack of panels */
+.panel-stack {
+  display: flex; flex-direction: column; gap: 16px;
+  position: relative;
+}
+.panel-stack.animated > .panel { transition: order 0.3s; }
+/* Visual frame around stack to mimic the "Stats" tab content area */
+.stack-wrap {
+  border: 1px dashed color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 16px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  position: relative;
+}
+.stack-wrap::before {
+  content: 'Stats tab content';
+  position: absolute; top: -8px; left: 14px;
+  background: var(--bg-deep);
+  padding: 0 8px;
+  font-size: 10px; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase;
+}
+
+/* Order indicator badge */
+.panel { position: relative; }
+.order-badge {
+  position: absolute; top: -10px; left: 12px;
+  width: 24px; height: 24px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  font-size: 12px; font-weight: 800;
+  background: var(--accent);
+  color: var(--bg-deep);
+  border: 2px solid var(--bg-deep);
+  z-index: 2;
+}
+
+/* =========================================================
+   Panel mockup styles — both daily & library share these
+   ========================================================= */
+.s-card {
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--surface-soft) 88%, #38bdf8 8%),
+    color-mix(in srgb, var(--surface) 94%, #1e3a8a 6%));
+  border: 1px solid color-mix(in srgb, #60a5fa 20%, var(--border));
+  border-radius: 16px;
+  box-shadow: 0 14px 28px rgba(2, 6, 23, 0.16), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+
+.s-panel { padding: 20px 22px; }
+.s-panel-head {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+}
+.s-panel-title { font-size: 1.3rem; font-weight: 900; letter-spacing: -0.01em; }
+.s-panel-sub   { margin-top: 3px; font-size: 0.78rem; color: var(--text-muted); }
+.s-panel-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+.s-input, .s-select {
+  padding: 6px 10px; border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface); color: var(--text);
+  font-size: 0.78rem; font-family: inherit; outline: none;
+}
+
+.s-period {
+  display: flex; gap: 2px; padding: 3px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+}
+.s-period button {
+  padding: 4px 9px; border-radius: 7px; border: none; background: transparent;
+  color: var(--text-muted); font-size: 0.74rem; font-weight: 700; cursor: pointer;
+}
+.s-period button.active { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-strong); }
+.s-nav-btn {
+  width: 28px; height: 28px; display: grid; place-items: center;
+  border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-muted); cursor: pointer;
+  font-size: 12px;
+}
+
+/* Metric cards grid */
+.s-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.s-metric {
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--surface-soft) 88%, #38bdf8 8%),
+    color-mix(in srgb, var(--surface) 94%, #1e3a8a 6%));
+  border: 1px solid color-mix(in srgb, #60a5fa 20%, var(--border));
+  border-radius: 14px;
+  padding: 11px 13px 9px;
+  box-shadow: 0 8px 18px rgba(2,6,23,0.10), inset 0 1px 0 rgba(255,255,255,0.04);
+  min-width: 0;
+}
+.s-metric-title {
+  font-size: 0.6rem; font-weight: 800; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--text-muted);
+}
+.s-metric-row {
+  display: flex; align-items: baseline; gap: 4px; margin-top: 4px;
+}
+.s-metric-value { font-size: 1.3rem; line-height: 1; font-weight: 900; }
+.s-metric-unit  { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+.s-metric-hint  { margin-top: 3px; font-size: 0.66rem; color: var(--text-muted); }
+
+/* Heatmap mock */
+.s-heatmap-wrap {
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--surface-soft) 88%, #38bdf8 8%),
+    color-mix(in srgb, var(--surface) 94%, #1e3a8a 6%));
+  border: 1px solid color-mix(in srgb, #60a5fa 20%, var(--border));
+  border-radius: 14px;
+  padding: 14px 16px 12px;
+  box-shadow: 0 8px 18px rgba(2,6,23,0.10);
+}
+.s-heatmap-title { font-weight: 900; font-size: 0.92rem; margin-bottom: 6px; }
+.s-heatmap {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 3px;
+}
+.s-heatmap .cell {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: rgba(148,163,184,0.10);
+}
+.s-heatmap .cell.l1 { background: #0e4429; }
+.s-heatmap .cell.l2 { background: #006d32; }
+.s-heatmap .cell.l3 { background: #26a641; }
+.s-heatmap .cell.l4 { background: #39d353; }
+.s-heatmap-foot {
+  margin-top: 8px; display: flex; justify-content: space-between;
+  font-size: 0.7rem; color: var(--text-muted);
+}
+.s-heatmap-foot strong.cur { color: #f97316; }
+.s-heatmap-foot strong.lng { color: var(--accent); }
+
+/* Heatmap+Calendar row */
+.s-hm-cal {
+  display: grid; grid-template-columns: 1fr auto; gap: 12px;
+  align-items: start; margin-bottom: 12px;
+}
+.s-cal {
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--surface-soft) 88%, #38bdf8 8%),
+    color-mix(in srgb, var(--surface) 94%, #1e3a8a 6%));
+  border: 1px solid color-mix(in srgb, #60a5fa 20%, var(--border));
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 8px 18px rgba(2,6,23,0.10);
+}
+.s-cal-title { font-weight: 900; font-size: 0.85rem; }
+.s-cal-sub   { font-size: 0.66rem; color: var(--text-muted); margin-bottom: 8px; }
+.s-cal-grid {
+  display: grid; grid-template-columns: repeat(7, 22px); gap: 2px; text-align: center;
+}
+.s-cal-grid .dow {
+  font-size: 0.55rem; font-weight: 700; color: var(--text-muted); padding: 2px 0;
+}
+.s-cal-grid .day {
+  width: 22px; height: 22px; line-height: 22px; border-radius: 5px;
+  font-size: 0.66rem; color: var(--text-muted); cursor: default;
+}
+.s-cal-grid .day.has {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  color: var(--accent); font-weight: 700;
+}
+.s-cal-grid .day.today {
+  border: 1.3px solid var(--accent); color: var(--accent); font-weight: 700;
+}
+
+/* Bar chart mock */
+.s-bars-wrap {
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--surface-soft) 88%, #38bdf8 8%),
+    color-mix(in srgb, var(--surface) 94%, #1e3a8a 6%));
+  border: 1px solid color-mix(in srgb, #60a5fa 20%, var(--border));
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 18px rgba(2,6,23,0.10);
+}
+.s-bars-title { font-weight: 900; font-size: 0.88rem; margin-bottom: 8px; }
+.s-bars {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 4px; align-items: end;
+  height: 60px;
+}
+.s-bars .bar {
+  background: linear-gradient(180deg, #38bdf8, #1d4ed8);
+  border-radius: 3px 3px 0 0;
+  min-height: 2px;
+}
+
+/* Filters bar */
+.s-filters {
+  display: flex; flex-direction: column; gap: 8px;
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--surface-soft) 88%, #38bdf8 8%),
+    color-mix(in srgb, var(--surface) 94%, #1e3a8a 6%));
+  border: 1px solid color-mix(in srgb, #60a5fa 20%, var(--border));
+  border-radius: 14px;
+  padding: 11px 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 8px 18px rgba(2,6,23,0.10);
+}
+.s-filter-row {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.s-filter-label {
+  font-size: 0.66rem; font-weight: 800; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.s-chip {
+  padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted); font-size: 0.7rem; font-weight: 800; cursor: pointer;
+}
+.s-chip.active {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent-strong);
+}
+
+/* Table mock */
+.s-table-wrap {
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--surface-soft) 88%, #38bdf8 8%),
+    color-mix(in srgb, var(--surface) 94%, #1e3a8a 6%));
+  border: 1px solid color-mix(in srgb, #60a5fa 20%, var(--border));
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 18px rgba(2,6,23,0.10);
+}
+.s-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.s-table th, .s-table td { padding: 8px 10px; }
+.s-table thead th {
+  text-align: left; font-size: 0.62rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted);
+}
+.s-table tbody tr { border-top: 1px solid var(--border); }
+.s-table .word    { font-weight: 700; color: var(--text); font-family: 'Noto Sans JP', sans-serif; }
+.s-table .reading { color: var(--text-muted); font-family: 'Noto Sans JP', sans-serif; }
+.s-table .meaning { color: var(--text-muted); }
+.s-table .ok      { color: #22c55e; font-weight: 800; text-align: right; }
+.s-table .ng      { color: #ef4444; font-weight: 800; text-align: right; }
+.s-table .num     { color: var(--text); font-weight: 700; text-align: right; }
+.s-table .speed-fast   { color: #22c55e; font-weight: 800; text-align: right; }
+.s-table .speed-medium { color: #f59e0b; font-weight: 800; text-align: right; }
+.s-table .speed-slow   { color: #ef4444; font-weight: 800; text-align: right; }
+
+.tag-new {
+  display: inline-block; margin-left: 6px; padding: 1px 6px;
+  border-radius: 999px; font-size: 0.6rem; font-weight: 900;
+  background: rgba(167,139,250,0.18); color: #a78bfa;
+}
+
+/* Notes */
+.notes {
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.note {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.note-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 700; margin-bottom: 8px;
+}
+.note-num {
+  width: 22px; height: 22px; border-radius: 6px;
+  display: grid; place-items: center;
+  background: rgba(56,189,248,0.12); color: var(--accent);
+  font-size: 11px; font-weight: 800;
+}
+.note p { font-size: 12px; line-height: 1.55; color: var(--text-muted); }
+
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="page-head">
+    <div>
+      <div class="page-title">VocabTap Stats — UI Test v3</div>
+      <div class="page-sub">
+        Mockup standalone · so sánh thứ tự panel trong tab <strong>Stats</strong> ·
+        nguồn: <code>src/options/Options.tsx:342-346</code>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="tool-group" id="themeGroup">
+        <button class="tool-btn active" data-theme="dark">Dark</button>
+        <button class="tool-btn"        data-theme="light">Light</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare">
+
+    <!-- ============ BEFORE ============ -->
+    <div class="col">
+      <div class="col-label"><span class="dot dot-before"></span>HIỆN TẠI · Daily ↑ · Activity ↓</div>
+
+      <div class="stack-wrap">
+        <div class="panel-stack">
+
+          <!-- Panel 1: Daily Stats (currently first) -->
+          <div class="panel">
+            <span class="order-badge">1</span>
+            <div class="s-card s-panel">
+              <div class="s-panel-head">
+                <div>
+                  <div class="s-panel-title">Thống kê theo ngày</div>
+                  <div class="s-panel-sub">07 thg 5, 2026 · <span style="color:var(--accent);font-weight:800;">Hôm nay</span></div>
+                </div>
+                <div class="s-panel-controls">
+                  <input class="s-input" type="text" value="2026-05-07" disabled style="width:120px;">
+                  <select class="s-select" disabled><option>07 thg 5, 2026</option></select>
+                </div>
+              </div>
+
+              <div class="s-cards-grid">
+                <div class="s-metric"><div class="s-metric-title">Đã ôn</div><div class="s-metric-row"><span class="s-metric-value" style="color:var(--accent);">42</span></div><div class="s-metric-hint">Số từ ôn hôm nay</div></div>
+                <div class="s-metric"><div class="s-metric-title">Mới học</div><div class="s-metric-row"><span class="s-metric-value" style="color:#a78bfa;">8</span></div><div class="s-metric-hint">Từ vừa thuộc</div></div>
+                <div class="s-metric"><div class="s-metric-title">Phiên</div><div class="s-metric-row"><span class="s-metric-value" style="color:#38bdf8;">5</span></div><div class="s-metric-hint">Số phiên quiz</div></div>
+                <div class="s-metric"><div class="s-metric-title">Đúng</div><div class="s-metric-row"><span class="s-metric-value" style="color:#22c55e;">96</span></div><div class="s-metric-hint">Lần trả lời đúng</div></div>
+                <div class="s-metric"><div class="s-metric-title">Sai</div><div class="s-metric-row"><span class="s-metric-value" style="color:#ef4444;">14</span></div><div class="s-metric-hint">Lần trả lời sai</div></div>
+                <div class="s-metric"><div class="s-metric-title">Chính xác</div><div class="s-metric-row"><span class="s-metric-value" style="color:#16a34a;">87.3</span><span class="s-metric-unit">%</span></div><div class="s-metric-hint">Tỉ lệ đúng / 110 lần</div></div>
+              </div>
+
+              <div class="s-filters">
+                <div class="s-filter-row">
+                  <span class="s-filter-label">Đáp án</span>
+                  <button class="s-chip active">Tất cả</button>
+                  <button class="s-chip">Đúng</button>
+                  <button class="s-chip">Sai</button>
+                </div>
+                <div class="s-filter-row">
+                  <span class="s-filter-label">Tốc độ</span>
+                  <button class="s-chip active">Tất cả</button>
+                  <button class="s-chip">Nhanh</button>
+                  <button class="s-chip">Vừa</button>
+                  <button class="s-chip">Chậm</button>
+                </div>
+              </div>
+
+              <div class="s-table-wrap">
+                <table class="s-table">
+                  <thead><tr>
+                    <th>Từ</th><th>Phiên âm</th><th>Nghĩa</th>
+                    <th style="text-align:right;">Đúng</th>
+                    <th style="text-align:right;">Sai</th>
+                    <th style="text-align:right;">Lần</th>
+                    <th style="text-align:right;">Tốc độ</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr><td class="word">勉強<span class="tag-new">MỚI</span></td><td class="reading">べんきょう</td><td class="meaning">Học tập</td><td class="ok">5</td><td class="ng">0</td><td class="num">5</td><td class="speed-fast">2.1s</td></tr>
+                    <tr><td class="word">快調</td><td class="reading">かいちょう</td><td class="meaning">Tình trạng tốt</td><td class="ok">3</td><td class="ng">2</td><td class="num">5</td><td class="speed-medium">4.6s</td></tr>
+                    <tr><td class="word">時間</td><td class="reading">じかん</td><td class="meaning">Thời gian</td><td class="ok">7</td><td class="ng">1</td><td class="num">8</td><td class="speed-fast">1.8s</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 2: Library Activity (currently below) -->
+          <div class="panel">
+            <span class="order-badge">2</span>
+            <div class="s-card s-panel">
+              <div class="s-panel-head">
+                <div>
+                  <div class="s-panel-title">Hoạt động của bạn</div>
+                  <div class="s-panel-sub">1.420 lượt ôn trên 87 ngày</div>
+                </div>
+                <div class="s-panel-controls">
+                  <button class="s-nav-btn">‹</button>
+                  <div class="s-period">
+                    <button>Tháng</button>
+                    <button>Quý</button>
+                    <button class="active">Năm</button>
+                  </div>
+                  <button class="s-nav-btn">›</button>
+                </div>
+              </div>
+
+              <div class="s-cards-grid">
+                <div class="s-metric"><div class="s-metric-title">Streak hiện tại</div><div class="s-metric-row"><span class="s-metric-value" style="color:#f97316;">12</span><span class="s-metric-unit">ngày</span></div><div class="s-metric-hint">Tiếp tục cố lên!</div></div>
+                <div class="s-metric"><div class="s-metric-title">Streak dài nhất</div><div class="s-metric-row"><span class="s-metric-value" style="color:var(--accent);">28</span><span class="s-metric-unit">ngày</span></div><div class="s-metric-hint">Kỷ lục cá nhân</div></div>
+                <div class="s-metric"><div class="s-metric-title">Tổng từ đã thuộc</div><div class="s-metric-row"><span class="s-metric-value" style="color:#22c55e;">214</span></div><div class="s-metric-hint">3 lần đúng liên tiếp</div></div>
+              </div>
+
+              <div class="s-hm-cal">
+                <div class="s-heatmap-wrap">
+                  <div class="s-heatmap-title">Hoạt động hằng ngày</div>
+                  <div class="s-heatmap" id="hmBefore"></div>
+                  <div class="s-heatmap-foot">
+                    <span>Streak hiện tại <strong class="cur">12</strong> ngày</span>
+                    <span>Dài nhất <strong class="lng">28</strong></span>
+                  </div>
+                </div>
+                <div class="s-cal">
+                  <div class="s-cal-title">Tháng 5 / 2026</div>
+                  <div class="s-cal-sub">Lịch hoạt động</div>
+                  <div class="s-cal-grid" id="calBefore"></div>
+                </div>
+              </div>
+
+              <div class="s-bars-wrap">
+                <div class="s-bars-title">Số lượt ôn theo tuần</div>
+                <div class="s-bars" id="barsBefore"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ AFTER ============ -->
+    <div class="col">
+      <div class="col-label"><span class="dot dot-after"></span>ĐỀ XUẤT · Activity ↑ · Daily ↓</div>
+
+      <div class="stack-wrap">
+        <div class="panel-stack">
+
+          <!-- Panel 1: Activity (moved up) -->
+          <div class="panel">
+            <span class="order-badge">1</span>
+            <div class="s-card s-panel">
+              <div class="s-panel-head">
+                <div>
+                  <div class="s-panel-title">Hoạt động của bạn</div>
+                  <div class="s-panel-sub">1.420 lượt ôn trên 87 ngày</div>
+                </div>
+                <div class="s-panel-controls">
+                  <button class="s-nav-btn">‹</button>
+                  <div class="s-period">
+                    <button>Tháng</button>
+                    <button>Quý</button>
+                    <button class="active">Năm</button>
+                  </div>
+                  <button class="s-nav-btn">›</button>
+                </div>
+              </div>
+
+              <div class="s-cards-grid">
+                <div class="s-metric"><div class="s-metric-title">Streak hiện tại</div><div class="s-metric-row"><span class="s-metric-value" style="color:#f97316;">12</span><span class="s-metric-unit">ngày</span></div><div class="s-metric-hint">Tiếp tục cố lên!</div></div>
+                <div class="s-metric"><div class="s-metric-title">Streak dài nhất</div><div class="s-metric-row"><span class="s-metric-value" style="color:var(--accent);">28</span><span class="s-metric-unit">ngày</span></div><div class="s-metric-hint">Kỷ lục cá nhân</div></div>
+                <div class="s-metric"><div class="s-metric-title">Tổng từ đã thuộc</div><div class="s-metric-row"><span class="s-metric-value" style="color:#22c55e;">214</span></div><div class="s-metric-hint">3 lần đúng liên tiếp</div></div>
+              </div>
+
+              <div class="s-hm-cal">
+                <div class="s-heatmap-wrap">
+                  <div class="s-heatmap-title">Hoạt động hằng ngày</div>
+                  <div class="s-heatmap" id="hmAfter"></div>
+                  <div class="s-heatmap-foot">
+                    <span>Streak hiện tại <strong class="cur">12</strong> ngày</span>
+                    <span>Dài nhất <strong class="lng">28</strong></span>
+                  </div>
+                </div>
+                <div class="s-cal">
+                  <div class="s-cal-title">Tháng 5 / 2026</div>
+                  <div class="s-cal-sub">Lịch hoạt động</div>
+                  <div class="s-cal-grid" id="calAfter"></div>
+                </div>
+              </div>
+
+              <div class="s-bars-wrap">
+                <div class="s-bars-title">Số lượt ôn theo tuần</div>
+                <div class="s-bars" id="barsAfter"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 2: Daily Stats (moved down) -->
+          <div class="panel">
+            <span class="order-badge">2</span>
+            <div class="s-card s-panel">
+              <div class="s-panel-head">
+                <div>
+                  <div class="s-panel-title">Thống kê theo ngày</div>
+                  <div class="s-panel-sub">07 thg 5, 2026 · <span style="color:var(--accent);font-weight:800;">Hôm nay</span></div>
+                </div>
+                <div class="s-panel-controls">
+                  <input class="s-input" type="text" value="2026-05-07" disabled style="width:120px;">
+                  <select class="s-select" disabled><option>07 thg 5, 2026</option></select>
+                </div>
+              </div>
+
+              <div class="s-cards-grid">
+                <div class="s-metric"><div class="s-metric-title">Đã ôn</div><div class="s-metric-row"><span class="s-metric-value" style="color:var(--accent);">42</span></div><div class="s-metric-hint">Số từ ôn hôm nay</div></div>
+                <div class="s-metric"><div class="s-metric-title">Mới học</div><div class="s-metric-row"><span class="s-metric-value" style="color:#a78bfa;">8</span></div><div class="s-metric-hint">Từ vừa thuộc</div></div>
+                <div class="s-metric"><div class="s-metric-title">Phiên</div><div class="s-metric-row"><span class="s-metric-value" style="color:#38bdf8;">5</span></div><div class="s-metric-hint">Số phiên quiz</div></div>
+                <div class="s-metric"><div class="s-metric-title">Đúng</div><div class="s-metric-row"><span class="s-metric-value" style="color:#22c55e;">96</span></div><div class="s-metric-hint">Lần trả lời đúng</div></div>
+                <div class="s-metric"><div class="s-metric-title">Sai</div><div class="s-metric-row"><span class="s-metric-value" style="color:#ef4444;">14</span></div><div class="s-metric-hint">Lần trả lời sai</div></div>
+                <div class="s-metric"><div class="s-metric-title">Chính xác</div><div class="s-metric-row"><span class="s-metric-value" style="color:#16a34a;">87.3</span><span class="s-metric-unit">%</span></div><div class="s-metric-hint">Tỉ lệ đúng / 110 lần</div></div>
+              </div>
+
+              <div class="s-filters">
+                <div class="s-filter-row">
+                  <span class="s-filter-label">Đáp án</span>
+                  <button class="s-chip active">Tất cả</button>
+                  <button class="s-chip">Đúng</button>
+                  <button class="s-chip">Sai</button>
+                </div>
+                <div class="s-filter-row">
+                  <span class="s-filter-label">Tốc độ</span>
+                  <button class="s-chip active">Tất cả</button>
+                  <button class="s-chip">Nhanh</button>
+                  <button class="s-chip">Vừa</button>
+                  <button class="s-chip">Chậm</button>
+                </div>
+              </div>
+
+              <div class="s-table-wrap">
+                <table class="s-table">
+                  <thead><tr>
+                    <th>Từ</th><th>Phiên âm</th><th>Nghĩa</th>
+                    <th style="text-align:right;">Đúng</th>
+                    <th style="text-align:right;">Sai</th>
+                    <th style="text-align:right;">Lần</th>
+                    <th style="text-align:right;">Tốc độ</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr><td class="word">勉強<span class="tag-new">MỚI</span></td><td class="reading">べんきょう</td><td class="meaning">Học tập</td><td class="ok">5</td><td class="ng">0</td><td class="num">5</td><td class="speed-fast">2.1s</td></tr>
+                    <tr><td class="word">快調</td><td class="reading">かいちょう</td><td class="meaning">Tình trạng tốt</td><td class="ok">3</td><td class="ng">2</td><td class="num">5</td><td class="speed-medium">4.6s</td></tr>
+                    <tr><td class="word">時間</td><td class="reading">じかん</td><td class="meaning">Thời gian</td><td class="ok">7</td><td class="ng">1</td><td class="num">8</td><td class="speed-fast">1.8s</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Notes -->
+  <div class="notes">
+    <div class="note">
+      <div class="note-title"><span class="note-num">1</span>Lý do đảo thứ tự</div>
+      <p>Activity (heatmap, streak, lịch) là <strong>cái nhìn tổng quan dài hạn</strong>: mở tab Stats là người dùng muốn biết "mình có duy trì đều không?" trước khi xem chi tiết hôm nay. Theo nguyên tắc <em>overview-first</em>, panel này nên ở trên.</p>
+    </div>
+    <div class="note">
+      <div class="note-title"><span class="note-num">2</span>Daily Stats trở thành phần "drill-down"</div>
+      <p>Sau khi thấy heatmap có đốm sáng hôm nay, user kéo xuống để xem hôm nay đã ôn từ nào, đúng/sai bao nhiêu. Luồng đọc tự nhiên hơn: <strong>từ rộng → hẹp</strong>, từ <strong>tổng → chi tiết</strong>.</p>
+    </div>
+    <div class="note">
+      <div class="note-title"><span class="note-num">3</span>Code change tối thiểu</div>
+      <p>Chỉ cần đổi 2 dòng trong <code>src/options/Options.tsx</code> (đảo vị trí <code>&lt;DailyStatsPanel/&gt;</code> và <code>&lt;LibraryStatsPanel/&gt;</code>). Không cần đụng nội dung từng panel — kiểm thử regression nhỏ, chủ yếu là visual.</p>
+    </div>
+    <div class="note">
+      <div class="note-title"><span class="note-num">4</span>Cân nhắc kèm theo</div>
+      <p>Có thể đổi tiêu đề "Hoạt động của bạn" → "Tổng quan" để đỡ trùng với "Thống kê theo ngày" bên dưới. Hoặc thêm anchor link mục lục đầu tab cho dễ điều hướng khi cuộn dài.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* Theme toggle */
+document.querySelectorAll('#themeGroup .tool-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#themeGroup .tool-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.documentElement.dataset.theme = btn.dataset.theme;
+  });
+});
+
+/* Heatmap fill — 13 weeks × 7 days = 91 cells */
+function fillHeatmap(id) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  const total = 13 * 7;
+  for (let i = 0; i < total; i++) {
+    const c = document.createElement('div');
+    c.className = 'cell';
+    const r = Math.random();
+    if (r > 0.85) c.classList.add('l4');
+    else if (r > 0.65) c.classList.add('l3');
+    else if (r > 0.4) c.classList.add('l2');
+    else if (r > 0.2) c.classList.add('l1');
+    el.appendChild(c);
+  }
+}
+fillHeatmap('hmBefore');
+fillHeatmap('hmAfter');
+
+/* Mini calendar for May 2026 — 31 days, May 1 is Friday (idx 5) */
+function fillCalendar(id) {
+  const el = document.getElementById(id);
+  const dows = ['T2','T3','T4','T5','T6','T7','CN'];
+  el.innerHTML = '';
+  // header
+  for (const d of dows) {
+    const e = document.createElement('div'); e.className = 'dow'; e.textContent = d; el.appendChild(e);
+  }
+  // May 1 2026 = Friday → index 4 (T2,T3,T4,T5,T6 = 4)
+  const startOffset = 4;
+  for (let i = 0; i < startOffset; i++) {
+    const e = document.createElement('div'); e.className = 'day'; e.textContent = ''; el.appendChild(e);
+  }
+  const today = 7;
+  for (let d = 1; d <= 31; d++) {
+    const e = document.createElement('div');
+    e.className = 'day';
+    if (d === today) e.classList.add('today');
+    else if (Math.random() > 0.45) e.classList.add('has');
+    e.textContent = d;
+    el.appendChild(e);
+  }
+}
+fillCalendar('calBefore');
+fillCalendar('calAfter');
+
+/* Bars — 13 weeks */
+function fillBars(id) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  for (let i = 0; i < 13; i++) {
+    const b = document.createElement('div');
+    b.className = 'bar';
+    b.style.height = (10 + Math.random() * 90) + '%';
+    el.appendChild(b);
+  }
+}
+fillBars('barsBefore');
+fillBars('barsAfter');
+</script>
+</body>
+</html>

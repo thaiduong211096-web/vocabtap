@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><title>Quiz Popup v2</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #080e1a; }
+.canvas {
+  min-height: 100vh;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  background: #080e1a;
+}
+.controls-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.ctrl-btn {
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid #1e2d45;
+  background: #0d1625;
+  color: #64748b;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ctrl-btn:hover { border-color: #38bdf8; color: #e2e8f0; }
+.ctrl-btn.active { background: #0f2240; border-color: #38bdf8; color: #7dd3fc; }
+
+/* Popup — no canvas border, just a subtle border */
+.popup-wrap {
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid #1e2d45;
+  background: #0d1625;
+  overflow: hidden;
+  transition: width 0.3s ease, height 0.3s ease;
+}
+
+.popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 0;
+  flex-shrink: 0;
+}
+.progress-pills { display: flex; gap: 3px; align-items: center; }
+.pill { height: 3px; border-radius: 2px; transition: all 0.3s; }
+.pill.done { background: #22c55e; width: 16px; }
+.pill.active { background: #38bdf8; width: 24px; }
+.pill.next { background: #1e293b; width: 12px; }
+.pill-count { font-size: 11px; color: #334155; margin-left: 5px; }
+
+.timer-wrap { display: flex; align-items: center; gap: 5px; }
+.timer-label { font-size: 11px; font-weight: 600; color: #64748b; min-width: 24px; text-align: right; }
+.timer-label.urgent { color: #f87171; }
+
+.popup-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 12px 4px;
+  gap: 6px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mode-tabs {
+  display: flex;
+  gap: 4px;
+  background: #080e1a;
+  border-radius: 18px;
+  padding: 3px;
+  border: 1px solid #1e2d45;
+  flex-shrink: 0;
+}
+.mode-tab {
+  padding: 4px 10px;
+  border-radius: 14px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: #475569;
+  transition: all 0.15s;
+}
+.mode-tab.active { background: #0f2240; color: #38bdf8; }
+
+.question-area {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.question-kanji {
+  font-weight: 700;
+  color: #f1f5f9;
+  line-height: 1.1;
+  font-family: 'Noto Sans JP', 'Hiragino Sans', sans-serif;
+}
+.question-reading {
+  font-size: 13px;
+  color: transparent;
+  font-family: 'Noto Sans JP', sans-serif;
+  transition: color 0.3s;
+  min-height: 18px;
+}
+.question-reading.visible { color: #64748b; }
+.tags-row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.tag {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  border: 1px solid;
+}
+.tag-level { background: rgba(56,189,248,0.1); color: #38bdf8; border-color: rgba(56,189,248,0.22); }
+.tag-type  { background: rgba(148,163,184,0.07); color: #64748b; border-color: #1e293b; }
+.tag-hard  { background: rgba(239,68,68,0.1); color: #f87171; border-color: rgba(239,68,68,0.2); }
+
+.choices-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.choice-btn {
+  border-radius: 14px;
+  border: 1px solid #1a2840;
+  background: #0a1525;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 9px 10px;
+  gap: 2px;
+  transition: border-color 0.15s, background 0.15s, opacity 0.2s;
+  text-align: left;
+  position: relative;
+  overflow: visible;
+  min-height: 54px;
+}
+.choice-btn:hover:not(:disabled) {
+  border-color: rgba(56,189,248,0.5);
+  background: #0c1d33;
+}
+.choice-btn:disabled { cursor: default; }
+.choice-btn.correct { border-color: #22c55e; background: rgba(34,197,94,0.07); }
+.choice-btn.wrong   { border-color: #ef4444; background: rgba(239,68,68,0.07); }
+.choice-btn.dimmed  { opacity: 0.3; }
+
+.choice-label-row { display: flex; align-items: center; gap: 6px; width: 100%; }
+.choice-num {
+  width: 18px; height: 18px;
+  border-radius: 5px;
+  background: rgba(56,189,248,0.1);
+  color: #38bdf8;
+  font-size: 9px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.choice-num.c { background: rgba(34,197,94,0.15); color: #22c55e; }
+.choice-num.w { background: rgba(239,68,68,0.15); color: #ef4444; }
+.choice-text {
+  font-size: 13px; font-weight: 600; color: #e2e8f0;
+  font-family: 'Noto Sans JP', sans-serif; line-height: 1.2;
+}
+.choice-sub {
+  font-size: 10px; color: #334155;
+  padding-left: 24px;
+  font-family: 'Noto Sans JP', sans-serif;
+  min-height: 13px; transition: color 0.2s;
+}
+.choice-sub.vis { color: #475569; }
+.choice-icon {
+  position: absolute; top: 7px; right: 8px;
+  font-size: 12px; font-weight: 700;
+}
+.choice-icon.ok { color: #22c55e; }
+.choice-icon.no { color: #ef4444; }
+
+/* Tooltip — hidden by default, shown via JS */
+.tooltip-popup {
+  position: fixed;
+  z-index: 9999;
+  width: 200px;
+  border-radius: 14px;
+  border: 1px solid #1e3050;
+  background: #0d1625;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #e2e8f0;
+  pointer-events: none;
+  display: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+}
+.tooltip-popup.show { opacity: 1; }
+.tooltip-arrow {
+  position: absolute;
+  width: 8px; height: 8px;
+  background: #0d1625;
+  border: 1px solid #1e3050;
+  transform: rotate(45deg);
+}
+
+.input-area { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.input-row { display: flex; gap: 6px; }
+.input-field {
+  flex: 1; height: 42px;
+  border-radius: 12px;
+  border: 1px solid #1e2d45;
+  background: #080e1a; color: #e2e8f0;
+  font-size: 13px; padding: 0 12px; outline: none;
+  font-family: 'Noto Sans JP', sans-serif;
+  transition: border-color 0.2s;
+}
+.input-field:focus { border-color: #38bdf8; }
+.input-field.correct { border-color: #22c55e; }
+.input-field.wrong   { border-color: #ef4444; }
+.submit-btn {
+  height: 42px; padding: 0 14px; border-radius: 12px; border: none;
+  background: #1d4ed8; color: white; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.answer-hint {
+  padding: 8px 12px; border-radius: 10px;
+  border: 1px solid rgba(34,197,94,0.25);
+  background: rgba(34,197,94,0.08); color: #22c55e;
+  font-size: 12px; font-family: 'Noto Sans JP', sans-serif;
+}
+
+.example-bar {
+  width: 100%;
+  background: #080e1a; border: 1px solid #1e2d45; border-radius: 10px;
+  padding: 7px 12px; font-size: 11px; color: #475569;
+  font-family: 'Noto Sans JP', sans-serif; line-height: 1.5; flex-shrink: 0;
+}
+.hint-text {
+  width: 100%; text-align: center;
+  font-size: 10px; color: #1e3050;
+  padding: 4px 0 8px; flex-shrink: 0;
+}
+
+.done-screen {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 12px; height: 100%; padding: 20px;
+}
+.done-icon {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: rgba(34,197,94,0.1); border: 2px solid rgba(34,197,94,0.3);
+  display: flex; align-items: center; justify-content: center;
+}
+.done-stats { display: flex; gap: 24px; margin-top: 4px; }
+.done-stat { text-align: center; }
+.done-stat-num { font-size: 22px; font-weight: 700; }
+.done-stat-label { font-size: 11px; color: #475569; }
+
+.auto-close-bar {
+  width: 100%; height: 2px; background: #1e2d45; border-radius: 1px; overflow: hidden; flex-shrink: 0;
+}
+.auto-close-progress {
+  height: 100%; border-radius: 1px; transition: width linear;
+}
+.auto-close-progress.correct-bar { background: #22c55e; }
+.auto-close-progress.wrong-bar   { background: #ef4444; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="controls-row">
+    <button class="ctrl-btn active" id="ctrlNormal" onclick="setSize('normal')">Normal (340×480)</button>
+    <button class="ctrl-btn" id="ctrlSmall"  onclick="setSize('small')">Small (300×360)</button>
+    <button class="ctrl-btn" id="ctrlTiny"   onclick="setSize('tiny')">Tiny (260×290)</button>
+    <button class="ctrl-btn active" id="ctrlChoice" onclick="setInputMode('choice')">Trắc nghiệm</button>
+    <button class="ctrl-btn"        id="ctrlInput"  onclick="setInputMode('input')">Tự luận</button>
+  </div>
+
+  <div class="popup-wrap" id="popupWrap" style="width:340px;height:480px;display:flex;flex-direction:column;">
+    <!-- header -->
+    <div class="popup-header" id="headerEl"></div>
+    <!-- body -->
+    <div class="popup-body" id="bodyEl"></div>
+    <!-- auto-close bar -->
+    <div id="autoCloseWrap"></div>
+    <!-- hint -->
+    <div class="hint-text" id="hintEl"></div>
+  </div>
+
+  <!-- Tooltip (single, shared) -->
+  <div id="tooltipEl" class="tooltip-popup">
+    <div id="tooltipContent"></div>
+    <div class="tooltip-arrow" id="tooltipArrow"></div>
+  </div>
+</div>
+
+<script>
+const ENTRIES = {
+  '勉強': { reading: 'べんきょう', meaning: 'Học tập', difficulty: 0.82, example: '毎日少しずつ勉強すると、長く覚えられます。' },
+  '学校': { reading: 'がっこう',  meaning: 'Trường học', difficulty: 0.38, example: '学校は朝8時に始まります。' },
+  '時間': { reading: 'じかん',    meaning: 'Thời gian', difficulty: 0.56, example: '時間を大切にしてください。' },
+  '電車': { reading: 'でんしゃ',  meaning: 'Tàu điện',  difficulty: 0.68, example: '電車で学校に行きます。' },
+};
+const KEYS   = Object.keys(ENTRIES);
+const CORRECT = '勉強';
+const TOTAL_Q = 6;
+
+let sizeMode  = 'normal';
+let inputMode = 'choice';
+let quizMode  = 'jp-vn';
+let phase     = 'question';
+let selected  = null;
+let timeLeft  = 20;
+let timerInterval  = null;
+let advanceTimeout = null;
+let canAdvance     = false;
+let currentQ  = 0;
+let inputVal  = '';
+let inputResult = null;
+
+const SIZES = {
+  normal: { w: 340, h: 480, kanji: 46, showTags: true,  showExample: true,  showReading: true,  showModes: true },
+  small:  { w: 300, h: 360, kanji: 38, showTags: false, showExample: false, showReading: true,  showModes: true },
+  tiny:   { w: 260, h: 290, kanji: 32, showTags: false, showExample: false, showReading: false, showModes: false },
+};
+
+// ---- Size / mode controls ----
+function setSize(s) {
+  sizeMode = s;
+  ['Normal','Small','Tiny'].forEach(k => {
+    document.getElementById('ctrl'+k).className = 'ctrl-btn' + (k.toLowerCase()===s?' active':'');
+  });
+  const sz = SIZES[s];
+  const wrap = document.getElementById('popupWrap');
+  wrap.style.width  = sz.w + 'px';
+  wrap.style.height = sz.h + 'px';
+  render();
+}
+
+function setInputMode(m) {
+  inputMode = m;
+  document.getElementById('ctrlChoice').className = 'ctrl-btn' + (m==='choice'?' active':'');
+  document.getElementById('ctrlInput').className  = 'ctrl-btn' + (m==='input'?' active':'');
+  resetQuestion();
+}
+
+function setQuizMode(m) {
+  quizMode = m;
+  resetQuestion();
+}
+
+function resetQuestion() {
+  phase = 'question'; selected = null; inputVal = ''; inputResult = null; canAdvance = false;
+  clearTimeout(advanceTimeout);
+  render();
+  startTimer();
+}
+
+// ---- Render ----
+function getQ() {
+  return quizMode === 'vn-jp' ? ENTRIES[CORRECT].meaning : CORRECT;
+}
+
+function render() {
+  const sz = SIZES[sizeMode];
+
+  if (phase === 'done') { renderDone(); return; }
+
+  const isRevealed = phase === 'revealed';
+  const isCorrect  = (inputMode === 'choice') ? selected === CORRECT : inputResult === true;
+
+  // Header
+  document.getElementById('headerEl').innerHTML = `
+    <div class="progress-pills">
+      ${Array.from({length:TOTAL_Q},(_,i)=>`<div class="pill ${i<currentQ?'done':i===currentQ?'active':'next'}"></div>`).join('')}
+      <span class="pill-count">${currentQ+1}/${TOTAL_Q}</span>
+    </div>
+    <div class="timer-wrap">
+      <svg width="24" height="24" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+        <circle cx="12" cy="12" r="9" fill="none"
+          stroke="${timeLeft<=7?'#f87171':timeLeft<=12?'#fbbf24':'#38bdf8'}"
+          stroke-width="2.2"
+          stroke-dasharray="${2*Math.PI*9}"
+          stroke-dashoffset="${2*Math.PI*9*(1-timeLeft/20)}"
+          stroke-linecap="round" transform="rotate(-90 12 12)"/>
+      </svg>
+      <span class="timer-label${timeLeft<=7?' urgent':''}">0:${String(timeLeft).padStart(2,'0')}</span>
+    </div>
+  `;
+
+  // Body
+  let html = '';
+  if (sz.showModes) {
+    html += `<div class="mode-tabs">
+      <button class="mode-tab ${quizMode==='jp-vn'?'active':''}" onclick="setQuizMode('jp-vn')">JP→VN</button>
+      <button class="mode-tab ${quizMode==='vn-jp'?'active':''}" onclick="setQuizMode('vn-jp')">VN→JP</button>
+      <button class="mode-tab ${quizMode==='free'?'active':''}"  onclick="setQuizMode('free')">Tự luận</button>
+    </div>`;
+  }
+
+  let tagsHTML = sz.showTags
+    ? `<div class="tags-row">
+        <span class="tag tag-level">N4</span>
+        <span class="tag tag-type">Danh từ</span>
+        <span class="tag tag-hard">Khó 82%</span>
+       </div>` : '';
+
+  let readingHTML = sz.showReading
+    ? `<div class="question-reading${isRevealed && quizMode!=='vn-jp'?' visible':''}">
+        ${ENTRIES[CORRECT].reading}&nbsp;
+       </div>` : '';
+
+  html += `<div class="question-area">
+    <div class="question-kanji" style="font-size:${sz.kanji}px">${getQ()}</div>
+    ${readingHTML}
+    ${tagsHTML}
+  </div>`;
+
+  // Answer area
+  if (inputMode === 'choice' && quizMode !== 'free') {
+    let choices = '';
+    KEYS.forEach((k, i) => {
+      const e = ENTRIES[k];
+      const isC = k === CORRECT;
+      const isW = isRevealed && k === selected && !isC;
+      const isDim = isRevealed && !isC && k !== selected;
+      let cls = 'choice-btn';
+      if (isRevealed && isC) cls += ' correct';
+      if (isW) cls += ' wrong';
+      if (isDim) cls += ' dimmed';
+      const label = quizMode === 'jp-vn' ? e.meaning : k;
+      const sub   = isRevealed ? (quizMode === 'jp-vn' ? k : e.meaning) : '';
+      const numCls = isRevealed && isC ? 'c' : isW ? 'w' : '';
+      const icon   = isRevealed && isC ? '<span class="choice-icon ok">✓</span>' : isW ? '<span class="choice-icon no">✗</span>' : '';
+      const tooltipAttrs = isRevealed
+        ? `data-key="${k}" onmouseenter="showTooltip(event,'${k}')" onmouseleave="hideTooltip()"`
+        : '';
+      choices += `<button class="${cls}" ${isRevealed?'disabled':''}
+        onclick="${isRevealed && canAdvance ? 'doAdvance()' : `selectChoice('${k}')`}"
+        ${tooltipAttrs}>
+        <div class="choice-label-row">
+          <span class="choice-num ${numCls}">${i+1}</span>
+          <span class="choice-text" style="font-size:${quizMode==='jp-vn'?'13px':'16px'}">${label}</span>
+        </div>
+        <div class="choice-sub${isRevealed?' vis':''}">${sub||'&nbsp;'}</div>
+        ${icon}
+      </button>`;
+    });
+    html += `<div class="choices-grid">${choices}</div>`;
+  } else {
+    const fieldCls = inputResult === true ? ' correct' : inputResult === false ? ' wrong' : '';
+    html += `<div class="input-area">
+      <div class="input-row">
+        <input class="input-field${fieldCls}" id="inputField"
+          placeholder="${quizMode==='free'?'Nhập hiragana hoặc nghĩa VN...':quizMode==='vn-jp'?'Nhập kanji/kana...':'Nhập nghĩa tiếng Việt...'}"
+          value="${inputVal}"
+          oninput="inputVal=this.value"
+          onkeydown="if(event.key==='Enter')submitInput()"
+          ${isRevealed?'disabled':''}>
+        ${!isRevealed ? `<button class="submit-btn" onclick="submitInput()">OK</button>` : ''}
+      </div>
+      ${inputResult === false ? `<div class="answer-hint">→ Đáp án: ${quizMode==='vn-jp'?CORRECT:'べんきょう / học tập'}</div>` : ''}
+    </div>`;
+  }
+
+  if (sz.showExample && isRevealed) {
+    html += `<div class="example-bar">${ENTRIES[CORRECT].example}</div>`;
+  }
+
+  document.getElementById('bodyEl').innerHTML = html;
+
+  // Auto-close bar
+  document.getElementById('autoCloseWrap').innerHTML = isRevealed
+    ? `<div class="auto-close-bar"><div class="auto-close-progress ${isCorrect?'correct-bar':'wrong-bar'}" id="autoCloseBar" style="width:100%"></div></div>`
+    : '';
+
+  // Hint
+  document.getElementById('hintEl').textContent = isRevealed
+    ? (canAdvance ? 'Bấm bất kỳ đáp án để tiếp tục' : 'Đang chuyển...')
+    : (inputMode==='choice' && quizMode!=='free' ? '1–4 chọn đáp án' : 'Nhập đáp án · Enter xác nhận');
+}
+
+function renderDone() {
+  document.getElementById('headerEl').innerHTML = '';
+  document.getElementById('bodyEl').innerHTML = `
+    <div class="done-screen">
+      <div class="done-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div style="font-size:17px;font-weight:700;color:#f1f5f9;">Hoàn thành!</div>
+      <div style="font-size:12px;color:#64748b;">Phiên ôn tập đã kết thúc.</div>
+      <div class="done-stats">
+        <div class="done-stat"><div class="done-stat-num" style="color:#22c55e;">5</div><div class="done-stat-label">Đúng</div></div>
+        <div class="done-stat"><div class="done-stat-num" style="color:#f87171;">1</div><div class="done-stat-label">Sai</div></div>
+        <div class="done-stat"><div class="done-stat-num" style="color:#38bdf8;">83%</div><div class="done-stat-label">Chính xác</div></div>
+      </div>
+    </div>`;
+  document.getElementById('autoCloseWrap').innerHTML = '';
+  document.getElementById('hintEl').textContent = '';
+}
+
+// ---- Quiz logic ----
+function selectChoice(k) {
+  if (phase !== 'question') return;
+  selected = k; phase = 'revealed'; canAdvance = false;
+  clearInterval(timerInterval);
+  render();
+  triggerAutoClose(k === CORRECT ? 1200 : 2800);
+}
+
+function submitInput() {
+  if (phase !== 'question') return;
+  const val = inputVal.trim().toLowerCase();
+  const ok = ['べんきょう','勉強','học tập','hoc tap'].some(a => val === a || val.includes(a));
+  inputResult = ok; selected = ok ? CORRECT : '学校';
+  phase = 'revealed'; canAdvance = false;
+  clearInterval(timerInterval);
+  render();
+  triggerAutoClose(ok ? 1200 : 2800);
+}
+
+function triggerAutoClose(delay) {
+  // Animate bar
+  requestAnimationFrame(() => {
+    const bar = document.getElementById('autoCloseBar');
+    if (!bar) return;
+    bar.style.transition = `width ${delay}ms linear`;
+    bar.style.width = '0%';
+  });
+  // Enable click-to-advance after delay
+  advanceTimeout = setTimeout(() => {
+    canAdvance = true;
+    render();
+    // Auto-advance after another 500ms
+    setTimeout(() => { if (phase === 'revealed') doAdvance(); }, 500);
+  }, delay);
+}
+
+function doAdvance() {
+  clearTimeout(advanceTimeout);
+  currentQ++;
+  if (currentQ >= TOTAL_Q) {
+    phase = 'done'; selected = null; render(); return;
+  }
+  phase = 'question'; selected = null; inputVal = ''; inputResult = null; canAdvance = false;
+  render();
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timeLeft = 20;
+  timerInterval = setInterval(() => {
+    timeLeft = Math.max(0, timeLeft - 1);
+    // Patch just the SVG + label without full re-render
+    const arc = document.querySelector('#headerEl svg circle:last-child');
+    const lbl = document.querySelector('#headerEl .timer-label');
+    if (arc) {
+      arc.setAttribute('stroke-dashoffset', 2*Math.PI*9*(1-timeLeft/20));
+      arc.setAttribute('stroke', timeLeft<=7?'#f87171':timeLeft<=12?'#fbbf24':'#38bdf8');
+    }
+    if (lbl) {
+      lbl.textContent = '0:'+String(timeLeft).padStart(2,'0');
+      lbl.className = 'timer-label'+(timeLeft<=7?' urgent':'');
+    }
+    if (timeLeft === 0) { clearInterval(timerInterval); }
+  }, 1000);
+}
+
+// ---- Tooltip ----
+let tooltipHideTimer = null;
+
+function showTooltip(e, key) {
+  const entry = ENTRIES[key];
+  if (!entry) return;
+  clearTimeout(tooltipHideTimer);
+
+  const tip = document.getElementById('tooltipEl');
+  document.getElementById('tooltipContent').innerHTML = `
+    <div style="font-weight:700;font-size:13px;font-family:'Noto Sans JP',sans-serif;color:#f1f5f9;margin-bottom:2px;">${key}</div>
+    <div style="color:#64748b;font-family:'Noto Sans JP',sans-serif;font-size:12px;">${entry.reading}</div>
+    <div style="color:#cbd5e1;font-size:12px;margin-top:2px;">${entry.meaning}</div>
+    <div style="color:${entry.difficulty>=0.7?'#f87171':entry.difficulty>=0.5?'#fbbf24':'#22c55e'};font-size:10px;margin-top:4px;">Độ khó: ${Math.round(entry.difficulty*100)}%</div>
+  `;
+
+  tip.style.display = 'block';
+  // Force layout before adding class so transition fires
+  tip.getBoundingClientRect();
+  positionTooltip(e, tip);
+  tip.classList.add('show');
+}
+
+function positionTooltip(e, tip) {
+  const TW = 200, MARGIN = 10, ARROW_H = 6;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const mx = e.clientX, my = e.clientY;
+  const arrow = document.getElementById('tooltipArrow');
+
+  // Measure tip height
+  tip.style.left = '-9999px'; tip.style.top = '-9999px';
+  const th = tip.offsetHeight || 90;
+
+  let left = Math.max(MARGIN, Math.min(mx - TW/2, vw - TW - MARGIN));
+  let top, arrowStyle;
+
+  if (my - th - ARROW_H - 12 > 0) {
+    // Above cursor
+    top = my - th - ARROW_H - 8;
+    const ax = Math.max(8, Math.min(mx - left - 4, TW - 20));
+    arrowStyle = `bottom:-4px;left:${ax}px;border-top-color:transparent;border-left-color:transparent;`;
+  } else {
+    // Below cursor
+    top = my + ARROW_H + 8;
+    const ax = Math.max(8, Math.min(mx - left - 4, TW - 20));
+    arrowStyle = `top:-4px;left:${ax}px;border-bottom-color:transparent;border-right-color:transparent;`;
+  }
+
+  tip.style.left = left + 'px';
+  tip.style.top  = Math.max(MARGIN, Math.min(top, vh - th - MARGIN)) + 'px';
+  tip.style.width = TW + 'px';
+  document.getElementById('tooltipArrow').style.cssText = arrowStyle;
+}
+
+function hideTooltip() {
+  const tip = document.getElementById('tooltipEl');
+  tip.classList.remove('show');
+  tooltipHideTimer = setTimeout(() => { tip.style.display = 'none'; }, 150);
+}
+
+// ---- Init ----
+render();
+startTimer();
+</script>
+</body>
+</html>

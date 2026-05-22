@@ -1,0 +1,423 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0d1625;
+  --surface: #0a1525;
+  --border: #1e2d45;
+  --text: #e2e8f0;
+  --text-muted: #475569;
+  --accent: #38bdf8;
+  --correct: #22c55e;
+  --wrong: #ef4444;
+}
+
+:root[data-theme="light"] {
+  --bg: #f7fafc;
+  --surface: #ffffff;
+  --border: #d7e2ee;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --accent: #0284c7;
+  --correct: #16a34a;
+  --wrong: #dc2626;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0d1625;
+  --surface: #0a1525;
+  --border: #1e2d45;
+  --text: #e2e8f0;
+  --text-muted: #475569;
+  --accent: #38bdf8;
+  --correct: #22c55e;
+  --wrong: #ef4444;
+}
+
+/* Base font scales with viewport — capped so wide windows don't blow up */
+html { font-size: clamp(9px, 3.6vmin, 18px); }
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+
+.text-muted { color: var(--text-muted); }
+
+/* ---- Choice grid ---- */
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: 0.4rem;
+  width: 100%;
+  /* Equal-row layout: rows must not stretch with content, otherwise a single
+   * long answer makes every row taller and the popup re-flows on each
+   * question. */
+  align-items: stretch;
+  min-width: 0;
+}
+/* Single-column layout for tall/narrow windows */
+.choices-single {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.choice-btn {
+  border-radius: 1rem;
+  border: 1px solid #1a2840;
+  background: var(--surface);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0.7rem 0.75rem;
+  gap: 0.15rem;
+  transition: border-color 0.15s, background 0.15s, opacity 0.2s;
+  text-align: left;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 3.5rem;
+  overflow: hidden;
+}
+.choice-btn:hover:not(:disabled) {
+  border-color: rgba(56,189,248,0.5);
+  background: #0c1d33;
+}
+
+:root[data-theme="light"] .choice-btn:hover:not(:disabled) {
+  border-color: rgba(2,132,199,0.45);
+  background: #e6f4fb;
+}
+.choice-btn:disabled { cursor: default; }
+.choice-correct { border-color: var(--correct) !important; background: rgba(34,197,94,0.07) !important; }
+.choice-wrong   { border-color: var(--wrong)   !important; background: rgba(239,68,68,0.07)  !important; }
+.choice-dimmed  { opacity: 1; }
+
+.choice-label-row { display: flex; align-items: center; gap: 0.4rem; width: 100%; }
+
+.choice-num {
+  width: 1.6rem; height: 1.6rem; border-radius: 0.35rem;
+  background: rgba(56,189,248,0.1); color: var(--accent);
+  font-size: 0.75rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.choice-num-correct { background: rgba(34,197,94,0.15) !important; color: var(--correct) !important; }
+.choice-num-wrong   { background: rgba(239,68,68,0.15)  !important; color: var(--wrong)   !important; }
+
+.choice-text {
+  font-size: 1rem; font-weight: 600; color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif; line-height: 1.2;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  /* Cap visible choice text at 3 lines so a very long entry never pushes the
+   * neighbouring choices/grid taller, which used to make the popup layout
+   * jump on every question. The full text is still available via the title
+   * attribute if needed. */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-width: 0;
+  width: 100%;
+}
+.choice-sub {
+  font-size: 1rem; color: transparent;
+  padding-left: 2rem;
+  font-family: 'Noto Sans JP', sans-serif;
+  height: 1.4rem; overflow: hidden; white-space: nowrap;
+  transition: color 0.2s;
+}
+.choice-sub-visible { color: var(--text) !important; font-weight: 600; }
+
+.choice-icon {
+  position: absolute; top: 0.5rem; right: 0.6rem;
+  font-size: 0.9rem; font-weight: 700;
+}
+.choice-icon-correct { color: var(--correct); }
+.choice-icon-wrong   { color: var(--wrong); }
+
+/* ---- Question ---- */
+.question-region {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+}
+
+.question-scroll-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable both-edges;
+  /* Keep the prompt visually lower than the top bar in compact quiz windows.
+   * The previous centered layout put the selected word too high (near the top
+   * edge of the question area), so use top padding as the vertical offset while
+   * still allowing overflow scrolling for long questions. */
+  padding-top: clamp(2.8rem, 11vmin, 5rem);
+}
+
+.question-text {
+  /* Use vmin instead of vw so the question scales predictably with both popup
+   * width and height. This keeps text responsive when users resize the quiz
+   * window vertically, not only horizontally. */
+  font-size: clamp(1.8rem, 7.8vmin, 50px);
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.15;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-family: 'Noto Sans JP', 'Segoe UI', sans-serif;
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  overflow: visible;
+  padding: 0 0.25rem;
+}
+
+/* Large quiz windows have much more reading space; lift the old 50px cap so
+ * the main question remains visually dominant without affecting compact popup
+ * layouts below. */
+@media (min-width: 900px) and (min-height: 650px) {
+  .question-text {
+    font-size: clamp(2.6rem, 8vmin, 72px);
+  }
+}
+
+.reading {
+  /* Keep the reading row in the normal layout even before reveal. Toggling
+   * display:none/display:block added a new row under the centered question
+   * after every answer, which made the whole quiz body visibly jump. */
+  min-height: 1.35rem;
+  font-size: 1.1rem;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--text) 72%, transparent);
+  font-family: 'Noto Sans JP', sans-serif;
+  text-align: center;
+  visibility: hidden;
+}
+.reading.show {
+  visibility: visible;
+}
+/* ---- Tags ---- */
+.quiz-tags {
+  max-width: 100%;
+  flex: 0 0 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tag {
+  font-size: 0.85rem; font-weight: 600;
+  padding: 0.2rem 0.6rem; border-radius: 0.7rem; border: 1px solid;
+  line-height: 1.6;
+}
+.tag-jlpt { background: rgba(56,189,248,0.1); color: var(--accent); border-color: rgba(56,189,248,0.25); }
+.tag-pos  { background: rgba(148,163,184,0.07); color: var(--text-muted); border-color: var(--border); }
+
+/* Compact popups should still resize the question text before metadata tags are
+ * hidden. This gives users visible feedback while resizing medium-small quiz
+ * windows and keeps the tags available longer. */
+@media (max-width: 520px), (max-height: 430px) {
+  .question-text {
+    font-size: clamp(1.75rem, 8.6vmin, 40px);
+  }
+}
+
+/* Very compact quiz popups should preserve metadata tags. The quiz window is
+ * clamped to 300×340, so compact mode shrinks tag spacing/text instead of
+ * hiding tags at the minimum supported size. */
+@media (max-width: 380px), (max-height: 340px) {
+  .question-scroll-area {
+    justify-content: flex-start;
+    padding-top: clamp(2rem, 8vmin, 3rem);
+  }
+
+  .quiz-tags {
+    gap: 2px !important;
+    max-height: 2.8rem;
+  }
+
+  .tag {
+    font-size: 0.78rem;
+    padding: 0.1rem 0.42rem;
+    line-height: 1.35;
+  }
+
+  .question-text {
+    font-size: clamp(1.7rem, 8.2vmin, 36px);
+  }
+
+  .choices {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  .choice-btn {
+    min-height: 3rem;
+    padding: 0.45rem 0.55rem;
+    border-radius: 0.8rem;
+  }
+}
+
+@media (max-height: 380px) {
+  .question-text {
+    font-size: clamp(1.75rem, 8.2vmin, 40px);
+  }
+}
+
+/* ---- Text input ---- */
+.input-row { display: flex; gap: 0.4rem; }
+
+.text-input {
+  flex: 1; height: 3.2rem;
+  border-radius: 0.8rem; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text);
+  font-size: 1.8rem; padding: 0 0.8rem; outline: none;
+  font-family: 'Noto Sans JP', sans-serif;
+  transition: border-color 0.2s;
+}
+.text-input:focus { border-color: var(--accent); }
+.input-correct { border-color: var(--correct) !important; }
+.input-wrong   { border-color: var(--wrong)   !important; }
+.input-almost  { border-color: #f59e0b !important; box-shadow: 0 0 0 2px rgba(245,158,11,0.18); }
+
+.correct-answer {
+  margin-top: 0.4rem; padding: 0.5rem 0.8rem; border-radius: 0.7rem;
+  border: 1px solid rgba(34,197,94,0.25);
+  background: rgba(34,197,94,0.08); color: var(--correct);
+  font-size: 1.5rem; font-family: 'Noto Sans JP', sans-serif;
+}
+
+.almost-answer {
+  margin-top: 0.4rem; padding: 0.5rem 0.8rem; border-radius: 0.7rem;
+  border: 1px solid rgba(245,158,11,0.35);
+  background: rgba(245,158,11,0.10); color: #f59e0b;
+  font-size: 1.5rem; font-family: 'Noto Sans JP', sans-serif;
+  display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+}
+.almost-tag {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.35rem;
+  background: #f59e0b;
+  color: #1a1300;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.verdict-actions {
+  display: flex; gap: 0.5rem; margin-top: 0.5rem; justify-content: center; flex-wrap: wrap;
+}
+.btn-verdict {
+  flex: 1 1 auto; min-width: 9rem;
+  padding: 0.55rem 1rem;
+  border-radius: 0.7rem;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.05s;
+  border: 1px solid transparent;
+}
+.btn-verdict:hover { filter: brightness(1.1); }
+.btn-verdict:active { transform: translateY(1px); }
+.btn-verdict-correct {
+  background: rgba(34,197,94,0.15);
+  border-color: rgba(34,197,94,0.55);
+  color: var(--correct);
+}
+.btn-verdict-wrong {
+  background: rgba(239,68,68,0.12);
+  border-color: rgba(239,68,68,0.45);
+  color: var(--wrong);
+}
+
+/* ---- Context / Notes ---- */
+.context-text {
+  font-size: 1.2rem; color: color-mix(in srgb, var(--text) 30%, transparent); text-align: left;
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 0.6rem; padding: 0.5rem 0.8rem;
+  line-height: 1.6;
+}
+
+.note-text {
+  font-size: 1.25rem; color: var(--text); font-weight: 600; text-align: left;
+  font-family: 'Noto Sans JP', sans-serif;
+  background: rgba(56,189,248,0.06); border: 1px solid rgba(56,189,248,0.2);
+  border-radius: 0.6rem; padding: 0.5rem 0.8rem;
+  line-height: 1.6;
+  max-height: 5rem;
+  overflow: hidden auto;
+  flex: 0 0 auto;
+}
+
+.note-label {
+  font-size: 0.8rem; font-weight: 700; color: var(--accent);
+  display: block; margin-bottom: 0.2rem; letter-spacing: 0.03em;
+}
+
+/* ---- Reveal button (single choice) ---- */
+.reveal-btn {
+  width: 100%; padding: 0.7rem;
+  background: var(--surface); border: 1px dashed var(--border);
+  border-radius: 0.8rem; color: var(--text-muted); cursor: pointer;
+  font-size: 1.3rem; transition: border-color 0.1s, color 0.1s;
+}
+.reveal-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ---- Buttons ---- */
+.btn-accent {
+  height: 3.2rem; padding: 0 1rem; border-radius: 0.8rem; border: none;
+  background: #1d4ed8; color: white;
+  font-size: 1.6rem; font-weight: 600; cursor: pointer;
+  transition: opacity 0.1s; white-space: nowrap;
+}
+.btn-accent:hover { opacity: 0.85; }
+
+/* ---- Mode button ---- */
+.mode-btn {
+  height: 1.8rem; padding: 0 0.6rem;
+  border-radius: 0.5rem; border: 1px solid var(--border);
+  background: rgba(56,189,248,0.07); color: var(--accent);
+  font-size: 0.85rem; font-weight: 700; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  white-space: nowrap; flex-shrink: 0;
+}
+.mode-btn:hover { background: rgba(56,189,248,0.16); border-color: var(--accent); }
+
+/* ---- Hint ---- */
+.hint-text {
+  font-size: 0.85rem; color: #2a3f5e; text-align: center;
+  padding-bottom: 0.1rem;
+}

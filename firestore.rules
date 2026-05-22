@@ -1,0 +1,170 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function vocabularyFields() {
+      return [
+        'id',
+        'word',
+        'reading',
+        'definition',
+        'notes',
+        'context',
+        'sourceUrl',
+        'tags',
+        'deckId',
+        'sourceLang',
+        'targetLang',
+        'createdAt',
+        'updatedAt',
+        'deletedAt',
+        'updatedByDeviceId',
+        'syncSchemaVersion',
+        'stats'
+      ];
+    }
+
+    function validVocabularyTypes(keys, wordId) {
+      return (!keys.hasAny(['id']) || (request.resource.data.id is string && request.resource.data.id == wordId))
+        && (!keys.hasAny(['word']) || request.resource.data.word is string)
+        && (!keys.hasAny(['reading']) || request.resource.data.reading is string)
+        && (!keys.hasAny(['definition']) || request.resource.data.definition is string)
+        && (!keys.hasAny(['notes']) || request.resource.data.notes is string)
+        && (!keys.hasAny(['context']) || request.resource.data.context is string)
+        && (!keys.hasAny(['sourceUrl']) || request.resource.data.sourceUrl is string)
+        && (!keys.hasAny(['tags']) || request.resource.data.tags is map)
+        && (!keys.hasAny(['deckId']) || request.resource.data.deckId is string)
+        && (!keys.hasAny(['sourceLang']) || request.resource.data.sourceLang is string)
+        && (!keys.hasAny(['targetLang']) || request.resource.data.targetLang is string)
+        && (!keys.hasAny(['createdAt']) || request.resource.data.createdAt is number)
+        && (!keys.hasAny(['updatedAt']) || request.resource.data.updatedAt is number)
+        && (!keys.hasAny(['deletedAt']) || request.resource.data.deletedAt is number)
+        && (!keys.hasAny(['updatedByDeviceId']) || request.resource.data.updatedByDeviceId is string)
+        && (!keys.hasAny(['syncSchemaVersion']) || request.resource.data.syncSchemaVersion is number)
+        && (!keys.hasAny(['stats']) || request.resource.data.stats is map);
+    }
+
+    function validVocabularyCreate(wordId) {
+      return request.resource.data.keys().hasOnly(vocabularyFields())
+        && request.resource.data.keys().hasAll(['id'])
+        && validVocabularyTypes(request.resource.data.keys(), wordId);
+    }
+
+    function validVocabularyUpdate(wordId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(vocabularyFields()) && validVocabularyTypes(changed, wordId);
+    }
+
+    function settingsFields() {
+      return [
+        'extensionEnabled',
+        'highlightEnabled',
+        'intervalMinutes',
+        'quizEnabled',
+        'tabTriggerEnabled',
+        'tabTriggerCooldownMin',
+        'popupCustomSoundEnabled',
+        'popupSoundType',
+        'popupCustomSoundDataUrl',
+        'popupCustomSoundName',
+        'popupSoundVolume',
+        'pronunciationVolume',
+        'pronunciationLanguage',
+        'minNewPerRound',
+        'questionsPerSession',
+        'freeWritingQuestionsPerSession',
+        'sessionTimeLimitMin',
+        'masteryStreakRequired',
+        'masteryRateRequired',
+        'masteryRecentCount',
+        'defaultQuizMode',
+        'answerInputType',
+        'advanceSpeed',
+        'dictEnabled',
+        'language',
+        'theme',
+        'zoom',
+        'popupPosition',
+        'popupSize',
+        'autoQuizSelection',
+        'activeDeckId',
+        'updatedAt'
+      ];
+    }
+
+    function validSettingsTypes(keys) {
+      return (!keys.hasAny(['updatedAt']) || request.resource.data.updatedAt is number)
+        && (!keys.hasAny(['activeDeckId']) || request.resource.data.activeDeckId is string)
+        && (!keys.hasAny(['popupPosition']) || request.resource.data.popupPosition is map)
+        && (!keys.hasAny(['popupSize']) || request.resource.data.popupSize is map)
+        && (!keys.hasAny(['autoQuizSelection']) || request.resource.data.autoQuizSelection is map);
+    }
+
+    function validSettingsCreate() {
+      return request.resource.data.keys().hasOnly(settingsFields())
+        && validSettingsTypes(request.resource.data.keys());
+    }
+
+    function validSettingsUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(settingsFields()) && validSettingsTypes(changed);
+    }
+
+    function validDecksData() {
+      return request.resource.data.keys().hasOnly(['decks'])
+        && request.resource.data.decks is list
+        && request.resource.data.decks.size() <= 500;
+    }
+
+    match /publicSupportCounters/{counterId} {
+      allow read: if true;
+      allow create: if counterId == 'donate'
+        && request.resource.data.keys().hasOnly(['count', 'updatedAt'])
+        && request.resource.data.count is number
+        && request.resource.data.count >= 14
+        && request.resource.data.updatedAt is number;
+      allow update: if counterId == 'donate'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'updatedAt'])
+        && request.resource.data.count is number
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.updatedAt is number;
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+
+      match /vocabulary/{wordId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.id == wordId && validVocabularyCreate(wordId);
+        allow update: if isOwner(userId) && validVocabularyUpdate(wordId);
+        allow delete: if isOwner(userId);
+      }
+
+      match /settings/data {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && validSettingsCreate();
+        allow update: if isOwner(userId) && validSettingsUpdate();
+        allow delete: if false;
+      }
+
+      match /settings/decks {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validDecksData();
+        allow delete: if false;
+      }
+
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

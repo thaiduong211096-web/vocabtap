@@ -1,0 +1,93 @@
+{
+  "manifest_version": 3,
+  "name": "VocabTap",
+  "version": "1.9.13",
+  "minimum_chrome_version": "110",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtOVzUAXWKRmCI9Ek31UVLWcyZ8LkEVIz2RqqfHV16sZdds+ua3Ht8/yIJXsNlQd3K/Pbke/4NMCoiZiVDkMI+YDVyDdMtMQlA2NRB5yUCX/nA1mQp+wCTMcMMLIqoUmYSeIR/jfs6kHKu25ukKMOGd9HJdwTuoU0gl8SLjfoCzk+3vicRF0+Lsdwfp6zc8yYXmEjFAk8uGhjqKuOJoUToP5d/tt8yDF99fnUyR6zau/8Kdhi1PYdqQF+61USLSwjqE2UXMliojBSGnw8egL/FwFKfWm51m/D3WinJrNHSRiv9FhlqwBAh+EsiVIfQcc6L06ozU7mpGZ1owfSJQ09PQIDAQAB",
+  "description": "Learn vocabulary on the web with multi-language UI, decks, smart quiz, offline dictionary and cloud sync.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "contextMenus",
+    "unlimitedStorage",
+    "tabs",
+    "system.display",
+    "offscreen",
+    "identity"
+  ],
+  "oauth2": {
+    "client_id": "556564025284-rafttcdmf5htm838s3ttm4674ehnl9qj.apps.googleusercontent.com",
+    "scopes": [
+      "openid",
+      "email",
+      "profile"
+    ]
+  },
+  "host_permissions": [
+    "https://cdn.jsdelivr.net/*",
+    "https://*.firebaseio.com/*",
+    "https://firestore.googleapis.com/*",
+    "https://firebasestorage.googleapis.com/*",
+    "https://storage.googleapis.com/*",
+    "https://identitytoolkit.googleapis.com/*",
+    "https://*.cloudfunctions.net/*",
+    "https://*.run.app/*"
+  ],
+  "background": {
+    "service_worker": "src/background/index.ts",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "src/popup/index.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "src/options/index.html",
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/quiz/index.html",
+        "icons/donate QR.png"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/content/index.ts"
+      ],
+      "all_frames": true
+    }
+  ],
+  "commands": {
+    "capture-word": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Q"
+      },
+      "description": "Add selected word to VocabTap"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "vocabtap@quizztap.local",
+      "strict_min_version": "109.0"
+    }
+  },
+  "default_locale": "vi"
+}

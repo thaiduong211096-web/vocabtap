@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<title>VocabTap — Chỉnh sửa từ (drawer redesign)</title>
+<style>
+:root, [data-theme="dark"] {
+  --bg-deep: #0b1220; --bg-soft: #0f172a;
+  --surface: #111c30; --surface-2: #18253c; --surface-soft: #15233a;
+  --border: #1f2c47; --border-2: #2a3a5a;
+  --text: #e2e8f0; --text-muted: #94a3b8; --text-mute: #64748b;
+  --accent: #38bdf8; --accent-strong: #7dd3fc;
+  --ok: #4ade80; --ng: #f87171; --warn: #fbbf24; --purple: #a78bfa;
+}
+[data-theme="light"] {
+  --bg-deep: #f1f5f9; --bg-soft: #f8fafc;
+  --surface: #ffffff; --surface-2: #f1f5f9; --surface-soft: #f8fafc;
+  --border: #e2e8f0; --border-2: #cbd5e1;
+  --text: #0f172a; --text-muted: #64748b; --text-mute: #94a3b8;
+  --accent: #0284c7; --accent-strong: #0369a1;
+  --ok: #16a34a; --ng: #dc2626; --warn: #d97706; --purple: #7c3aed;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg-deep); color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; }
+
+/* Compare layout */
+.cmp-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  padding: 24px 28px 60px; max-width: 1500px; margin: 0 auto; }
+.cmp-col h2 { margin: 0 0 6px; font-size: 13px; font-weight: 900;
+  text-transform: uppercase; letter-spacing: 0.08em; }
+.cmp-col h2.old { color: var(--ng); }
+.cmp-col h2.new { color: var(--ok); }
+.cmp-col .sub { font-size: 12px; color: var(--text-muted); margin-bottom: 18px; }
+.theme-toggle { position: fixed; top: 16px; right: 16px; z-index: 100;
+  padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); cursor: pointer; font-weight: 700; }
+
+/* ============ OLD: current modal style ============ */
+.old-modal {
+  width: 460px; max-width: 100%;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  display: flex; flex-direction: column; max-height: 720px; overflow: hidden;
+}
+.old-head { display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.old-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
+.old-close { background: transparent; border: none; color: var(--text-muted);
+  font-size: 22px; cursor: pointer; line-height: 1; }
+.old-body { padding: 14px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.old-label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; }
+.old-input, .old-textarea { width: 100%; padding: 8px 10px;
+  background: var(--bg-soft); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font-size: 13px; font-family: inherit; }
+.old-input.big { font-size: 18px; font-weight: 700; }
+.old-textarea { min-height: 50px; resize: vertical; }
+.old-row { display: flex; gap: 12px; }
+.old-row > div { flex: 1; }
+.old-stats {
+  margin-top: 4px; padding: 10px 12px; border-radius: 8px;
+  background: var(--bg-soft); border: 1px solid var(--border);
+  font-size: 12px; color: var(--text-muted); }
+.old-stats-title { font-weight: 700; color: var(--text); margin-bottom: 6px; font-size: 12px; }
+.old-stats-grid { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 11.5px; }
+.old-stats-grid .v.ok { color: var(--ok); }
+.old-stats-grid .v.ng { color: var(--ng); }
+.old-foot { display: flex; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--border); }
+.old-foot button { flex: 1; padding: 8px 14px; border-radius: 6px;
+  font-weight: 700; font-size: 13px; cursor: pointer; border: none; }
+.old-save { background: var(--accent); color: #000; }
+.old-cancel { background: var(--border); color: var(--text); flex: 0 0 80px; }
+
+/* ============ NEW: drawer style ============ */
+.new-drawer {
+  width: 460px; max-width: 100%;
+  background: var(--surface); border: 1px solid var(--border-2);
+  border-radius: 16px;
+  box-shadow: -16px 0 36px rgba(2,6,23,0.5), 0 20px 60px rgba(0,0,0,0.4);
+  display: flex; flex-direction: column; max-height: 720px; overflow: hidden;
+}
+.new-head { display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 16px 20px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent) 8%, var(--surface)),
+    var(--surface));
+}
+.new-head-title { font-size: 16px; font-weight: 900; line-height: 1.2; }
+.new-head-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+.new-close { width: 32px; height: 32px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text-muted); cursor: pointer; font-size: 18px;
+  display: inline-flex; align-items: center; justify-content: center; }
+.new-close:hover { background: var(--surface); color: var(--text); }
+
+.new-body { flex: 1; overflow-y: auto; padding: 14px 20px 18px;
+  display: flex; flex-direction: column; gap: 14px; }
+
+/* Stats card at top */
+.new-stats-card {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  padding: 12px; border-radius: 12px;
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--surface-soft) 88%, var(--accent) 6%),
+    color-mix(in srgb, var(--surface-2) 96%, #1e3a8a 4%));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+.new-stat { display: flex; flex-direction: column; gap: 2px;
+  padding: 6px 8px; border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-deep) 30%, transparent); }
+.new-stat-label { font-size: 9.5px; font-weight: 800; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.06em; }
+.new-stat-val { font-size: 18px; font-weight: 900; line-height: 1.05;
+  font-variant-numeric: tabular-nums; }
+.new-stat-val.ok { color: var(--ok); }
+.new-stat-val.ng { color: var(--ng); }
+.new-stat-val.spd { color: var(--accent-strong); }
+.new-stat-hint { font-size: 9.5px; color: var(--text-mute); margin-top: 1px; }
+
+.new-stats-meta {
+  display: flex; gap: 12px; padding: 0 4px; font-size: 11px;
+  color: var(--text-muted); flex-wrap: wrap;
+}
+.new-stats-meta b { color: var(--text); font-weight: 800; }
+
+.new-field-label { font-size: 10.5px; font-weight: 800; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;
+  display: flex; align-items: center; gap: 8px; }
+.new-required { color: var(--ng); }
+.new-lookup-tag { font-size: 9.5px; padding: 1px 6px; border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent-strong); font-weight: 700; letter-spacing: 0.04em;
+  text-transform: none; }
+
+.new-input, .new-textarea {
+  width: 100%; padding: 9px 11px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 9px; color: var(--text); font-size: 13px; font-family: inherit;
+  transition: border-color 0.15s, background 0.15s;
+}
+.new-input:focus, .new-textarea:focus { outline: none;
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface-2)); }
+.new-input.big { font-size: 18px; font-weight: 700;
+  font-family: 'Noto Sans JP', system-ui, sans-serif; }
+.new-textarea { min-height: 56px; resize: vertical; line-height: 1.5; }
+
+/* Chip selector */
+.new-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.new-chip {
+  padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text-muted); font-size: 12px; font-weight: 700; cursor: pointer;
+  transition: all 0.12s;
+  font-family: inherit;
+}
+.new-chip:hover { border-color: var(--border-2); color: var(--text); }
+.new-chip.active {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--accent-strong);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.new-row { display: flex; gap: 12px; }
+.new-row > div { flex: 1; min-width: 0; }
+
+.new-foot { display: flex; gap: 8px; padding: 14px 20px;
+  border-top: 1px solid var(--border); flex-shrink: 0;
+  background: color-mix(in srgb, var(--bg-deep) 20%, transparent); }
+.new-foot button { flex: 1; padding: 10px 16px; border-radius: 10px;
+  font-weight: 800; font-size: 13px; cursor: pointer; border: none;
+  transition: filter 0.15s, transform 0.05s; }
+.new-foot button:hover { filter: brightness(1.1); }
+.new-foot button:active { transform: translateY(1px); }
+.new-save { background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 80%, #1e3a8a));
+  color: #000; box-shadow: 0 4px 10px color-mix(in srgb, var(--accent) 30%, transparent); }
+.new-cancel { background: var(--surface-2); color: var(--text-muted);
+  border: 1px solid var(--border); flex: 0 0 90px; }
+
+/* Notes section */
+.notes-block { grid-column: 1 / -1; max-width: 1100px; margin: 0 auto;
+  padding: 16px 20px; border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  border: 1px solid var(--border); font-size: 12.5px; color: var(--text-muted);
+  line-height: 1.6; }
+.notes-block h3 { margin: 0 0 8px; font-size: 13px; font-weight: 800; color: var(--text); }
+.notes-block ul { margin: 0; padding-left: 18px; }
+.notes-block li { margin-bottom: 4px; }
+.notes-block .ok { color: var(--ok); font-weight: 700; }
+.notes-block .ng { color: var(--ng); font-weight: 700; }
+.notes-block code { font-family: ui-monospace, monospace; font-size: 11.5px;
+  background: var(--surface-2); padding: 1px 5px; border-radius: 4px;
+  color: var(--accent-strong); }
+
+@media (max-width: 1100px) {
+  .cmp-wrap { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" id="themeToggle">☀ Light</button>
+
+<div class="cmp-wrap">
+
+  <!-- ============ OLD ============ -->
+  <div class="cmp-col">
+    <h2 class="old">⛔ Hiện tại (modal)</h2>
+    <div class="sub">CapturePanel.tsx — text inputs cho JLPT/POS, stats ở cuối</div>
+
+    <div class="old-modal">
+      <div class="old-head">
+        <h3>Chỉnh sửa từ</h3>
+        <button class="old-close">×</button>
+      </div>
+      <div class="old-body">
+        <div>
+          <label class="old-label">Từ JP <span style="color:var(--ng)">*</span></label>
+          <input class="old-input big" value="水" />
+        </div>
+        <div>
+          <label class="old-label">Cách đọc (hiragana)</label>
+          <input class="old-input" value="みず" />
+        </div>
+        <div>
+          <label class="old-label">Nghĩa tiếng Việt</label>
+          <textarea class="old-textarea">nước</textarea>
+        </div>
+        <div>
+          <label class="old-label">Tag nhóm</label>
+          <input class="old-input" value="Minna bài 12" />
+        </div>
+        <div>
+          <label class="old-label">Ghi chú</label>
+          <textarea class="old-textarea"></textarea>
+        </div>
+        <div class="old-row">
+          <div>
+            <label class="old-label">JLPT</label>
+            <input class="old-input" value="N5" placeholder="VD: N5, N4..." />
+          </div>
+          <div>
+            <label class="old-label">Loại từ</label>
+            <input class="old-input" value="Danh từ" placeholder="VD: Danh từ..." />
+          </div>
+        </div>
+        <div class="old-stats">
+          <div class="old-stats-title">Thống kê</div>
+          <div class="old-stats-grid">
+            <span>Lượt ôn:</span><span class="v">12</span>
+            <span>Đúng:</span><span class="v ok">10</span>
+            <span>Sai:</span><span class="v ng">2</span>
+            <span>Ease factor:</span><span class="v">2.50</span>
+            <span>Đã thêm:</span><span class="v">2026/04/15</span>
+          </div>
+        </div>
+      </div>
+      <div class="old-foot">
+        <button class="old-save">Lưu thay đổi</button>
+        <button class="old-cancel">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ NEW ============ -->
+  <div class="cmp-col">
+    <h2 class="new">✓ Đề xuất (drawer + chips + stats top)</h2>
+    <div class="sub">Chip selector cho JLPT/POS, stats nổi bật ở top, gradient header</div>
+
+    <div class="new-drawer">
+      <div class="new-head">
+        <div>
+          <div class="new-head-title">Chỉnh sửa từ</div>
+          <div class="new-head-sub">Cập nhật thông tin và phân loại</div>
+        </div>
+        <button class="new-close" title="Đóng">×</button>
+      </div>
+
+      <div class="new-body">
+        <!-- Stats lên TOP -->
+        <div class="new-stats-card">
+          <div class="new-stat">
+            <span class="new-stat-label">Đúng</span>
+            <span class="new-stat-val ok">10</span>
+            <span class="new-stat-hint">83% chính xác</span>
+          </div>
+          <div class="new-stat">
+            <span class="new-stat-label">Sai</span>
+            <span class="new-stat-val ng">2</span>
+            <span class="new-stat-hint">17% sai</span>
+          </div>
+          <div class="new-stat">
+            <span class="new-stat-label">Tốc độ TB</span>
+            <span class="new-stat-val spd">2.4<span style="font-size:13px;font-weight:700;color:var(--text-muted);"> s</span></span>
+            <span class="new-stat-hint">Nhanh</span>
+          </div>
+        </div>
+
+        <div class="new-stats-meta">
+          <span>Lượt ôn: <b>12</b></span>
+          <span>·</span>
+          <span>Đã thêm: <b>2026/04/15</b></span>
+          <span>·</span>
+          <span>Lần ôn cuối: <b>Hôm nay</b></span>
+        </div>
+
+        <!-- Word -->
+        <div>
+          <label class="new-field-label">Từ JP <span class="new-required">*</span> <span class="new-lookup-tag">auto-fill</span></label>
+          <input class="new-input big" value="水" />
+        </div>
+
+        <!-- Reading -->
+        <div>
+          <label class="new-field-label">Cách đọc (hiragana)</label>
+          <input class="new-input" value="みず" style="font-family:'Noto Sans JP',sans-serif;" />
+        </div>
+
+        <!-- Definition -->
+        <div>
+          <label class="new-field-label">Nghĩa tiếng Việt</label>
+          <textarea class="new-textarea">nước</textarea>
+        </div>
+
+        <!-- JLPT chips -->
+        <div>
+          <label class="new-field-label">JLPT</label>
+          <div class="new-chips" id="jlptChips">
+            <button class="new-chip active" data-v="N5">N5</button>
+            <button class="new-chip" data-v="N4">N4</button>
+            <button class="new-chip" data-v="N3">N3</button>
+            <button class="new-chip" data-v="N2">N2</button>
+            <button class="new-chip" data-v="N1">N1</button>
+          </div>
+        </div>
+
+        <!-- POS chips -->
+        <div>
+          <label class="new-field-label">Loại từ</label>
+          <div class="new-chips" id="posChips">
+            <button class="new-chip active" data-v="Danh từ">Danh từ</button>
+            <button class="new-chip" data-v="Động từ">Động từ</button>
+            <button class="new-chip" data-v="Tính từ i">Tính từ i</button>
+            <button class="new-chip" data-v="Tính từ na">Tính từ na</button>
+            <button class="new-chip" data-v="Trạng từ">Trạng từ</button>
+            <button class="new-chip" data-v="Liên từ">Liên từ</button>
+          </div>
+        </div>
+
+        <!-- Group + Notes row -->
+        <div>
+          <label class="new-field-label">Tag nhóm</label>
+          <input class="new-input" value="Minna bài 12" />
+        </div>
+        <div>
+          <label class="new-field-label">Ghi chú</label>
+          <textarea class="new-textarea" placeholder="Thêm ngữ cảnh, ví dụ, mnemonics..."></textarea>
+        </div>
+      </div>
+
+      <div class="new-foot">
+        <button class="new-save">Lưu thay đổi</button>
+        <button class="new-cancel">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes-block">
+    <h3>So sánh thay đổi</h3>
+    <ul>
+      <li><b style="color:var(--text);">Stats ở top</b> (3 ô lớn: Đúng / Sai / Tốc độ TB) thay vì lưới text dày đặc ở cuối — user thấy ngay performance khi mở.</li>
+      <li><b style="color:var(--text);">Chip selector</b> cho JLPT (N5..N1) và Loại từ — click 1 phát thay vì gõ/dropdown 2 bước.</li>
+      <li><b style="color:var(--text);">Header gradient</b> + sub-title rõ context.</li>
+      <li><b style="color:var(--text);">Auto-fill badge</b> nhỏ cạnh label "Từ JP" hiển thị khi field đang được dict điền (UX feedback rõ hơn).</li>
+      <li><b style="color:var(--text);">Bỏ ease factor</b> khỏi stats user — kỹ thuật, không cần thấy.</li>
+      <li><b style="color:var(--text);">Stats meta dòng phụ</b> (Lượt ôn / Đã thêm / Lần ôn cuối) text mảnh, đọc nhanh.</li>
+    </ul>
+    <p style="margin-top: 10px; margin-bottom: 0;">
+      Click chip để thử toggle. Click <code>☀ Light</code> trên góc phải để thử theme sáng.
+    </p>
+  </div>
+
+</div>
+
+<script>
+// Chip toggle (JLPT: single-select, POS: single-select)
+function setupChips(containerId) {
+  const c = document.getElementById(containerId);
+  c.addEventListener('click', (e) => {
+    const btn = e.target.closest('.new-chip');
+    if (!btn) return;
+    const wasActive = btn.classList.contains('active');
+    c.querySelectorAll('.new-chip').forEach(x => x.classList.remove('active'));
+    if (!wasActive) btn.classList.add('active');
+  });
+}
+setupChips('jlptChips');
+setupChips('posChips');
+
+// Theme toggle
+const html = document.documentElement;
+const tBtn = document.getElementById('themeToggle');
+tBtn.addEventListener('click', () => {
+  const cur = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', cur);
+  tBtn.textContent = cur === 'dark' ? '☀ Light' : '🌙 Dark';
+});
+</script>
+
+</body>
+</html>

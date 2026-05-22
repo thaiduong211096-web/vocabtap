@@ -1,0 +1,42 @@
+node_modules/
+dist/
+.env
+.env.*
+
+# Firebase config — điền thông tin thật, không commit
+src/shared/firebase.ts
+
+# Extension private key — không commit, public key đã được embed vào manifest.json
+extension-key.pem
+.gitnexus
+# Build output
+dist/
+dist-chrome/
+dist-firefox/
+dist-v2-dev/
+release/
+temp-ecc/
+functions/lib/
+
+# Dependencies
+node_modules/
+
+# Local/config
+.env
+.env.*
+.firebaserc
+
+# Large/generated data
+*.zip
+*.mp3
+dictionary.json
+dictionary_import_*.json
+
+# Temp / backup
+*_temp.*
+!src/options/GroupsPanelV3_temp.tsx
+*.fixed.*
+*.next.*
+
+# AI tool folders
+.claude/

@@ -1,0 +1,15 @@
+{
+  "appName": { "message": "VocabTap", "description": "App name" },
+  "appDesc": { "message": "Learn Japanese-Vietnamese vocabulary directly on the web", "description": "App description" },
+  "addToQuizzz": { "message": "Add to VocabTap", "description": "Button to add a word to the study list" },
+  "quizNow": { "message": "Quiz Now", "description": "Button to start a quiz session" },
+  "wordAdded": { "message": "Word added!", "description": "Notification when a word is added successfully" },
+  "noWordSelected": { "message": "No word selected", "description": "Notification when no word is selected" },
+  "settings": { "message": "Settings", "description": "Settings page label" },
+  "wordList": { "message": "Word List", "description": "Word list page label" },
+  "import": { "message": "Import", "description": "Import data button" },
+  "export": { "message": "Export", "description": "Export data button" },
+  "sync": { "message": "Sync", "description": "Sync data button" },
+  "login": { "message": "Login", "description": "Login button" },
+  "logout": { "message": "Logout", "description": "Logout button" }
+}

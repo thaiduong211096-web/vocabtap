@@ -1,0 +1,17 @@
+﻿{
+  "appName": { "message": "VocabTap", "description": "TÃªn á»©ng dá»¥ng" },
+  "appDesc": { "message": "Há»c tá»« vá»±ng Nháº­t-Viá»‡t trá»±c tiáº¿p trÃªn web", "description": "MÃ´ táº£ á»©ng dá»¥ng" },
+  "addToQuizzz": { "message": "ThÃªm vÃ o VocabTap", "description": "NÃºt thÃªm tá»« vÃ o danh sÃ¡ch há»c" },
+  "quizNow": { "message": "Ã”n táº­p ngay", "description": "NÃºt báº¯t Ä‘áº§u quiz" },
+  "wordAdded": { "message": "ÄÃ£ thÃªm tá»«!", "description": "ThÃ´ng bÃ¡o thÃªm tá»« thÃ nh cÃ´ng" },
+  "noWordSelected": { "message": "ChÆ°a chá»n tá»« nÃ o", "description": "ThÃ´ng bÃ¡o khi khÃ´ng cÃ³ tá»« Ä‘Æ°á»£c chá»n" },
+  "settings": { "message": "CÃ i Ä‘áº·t", "description": "Trang cÃ i Ä‘áº·t" },
+  "wordList": { "message": "Danh sÃ¡ch tá»«", "description": "Trang danh sÃ¡ch tá»«" },
+  "import": { "message": "Nháº­p", "description": "NÃºt nháº­p dá»¯ liá»‡u" },
+  "export": { "message": "Xuáº¥t", "description": "NÃºt xuáº¥t dá»¯ liá»‡u" },
+  "sync": { "message": "Äá»“ng bá»™", "description": "NÃºt Ä‘á»“ng bá»™ dá»¯ liá»‡u" },
+  "login": { "message": "ÄÄƒng nháº­p", "description": "NÃºt Ä‘Äƒng nháº­p" },
+  "logout": { "message": "ÄÄƒng xuáº¥t", "description": "NÃºt Ä‘Äƒng xuáº¥t" }
+}
+
+

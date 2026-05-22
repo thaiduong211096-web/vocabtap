@@ -1,0 +1,12 @@
+﻿.vocabtap-quick-highlight {
+  background: rgba(250, 204, 21, 0.38) !important;
+  color: inherit !important;
+  border-radius: 2px !important;
+  padding: 0 1px !important;
+  box-decoration-break: clone !important;
+  -webkit-box-decoration-break: clone !important;
+}
+
+::highlight(vocabtap-quick-highlight) {
+  background: rgba(250, 204, 21, 0.38);
+}

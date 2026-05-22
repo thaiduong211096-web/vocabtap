@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quizzz · Sync &amp; Cost Architecture</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --bg-2: #0f172a;
+    --surface: #111a32;
+    --surface-2: #162241;
+    --border: #1e2b4d;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-strong: #7dd3fc;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --good: #34d399;
+    --code-bg: #0a1428;
+    --code-border: #1e293b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: radial-gradient(1200px 700px at 90% -10%, rgba(56, 189, 248, 0.08), transparent 60%),
+                radial-gradient(900px 500px at -10% 30%, rgba(168, 85, 247, 0.07), transparent 60%),
+                var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    font-size: 15px;
+  }
+  .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+  nav.toc {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(8px);
+    border-right: 1px solid var(--border);
+    padding: 28px 22px;
+    font-size: 13px;
+  }
+  nav.toc h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin: 24px 0 8px;
+  }
+  nav.toc h2:first-of-type { margin-top: 0; }
+  nav.toc a {
+    display: block;
+    color: var(--text);
+    text-decoration: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+    margin: 1px 0;
+    border-left: 2px solid transparent;
+    transition: all .12s;
+  }
+  nav.toc a:hover { background: var(--surface); color: var(--accent-strong); }
+  nav.toc .brand {
+    font-weight: 800;
+    font-size: 18px;
+    color: var(--accent);
+    margin-bottom: 4px;
+    letter-spacing: -0.02em;
+  }
+  nav.toc .subbrand { color: var(--muted); font-size: 11px; }
+  main { padding: 56px 64px 96px; max-width: 1100px; }
+  h1 {
+    font-size: 38px;
+    line-height: 1.15;
+    margin: 0 0 8px;
+    background: linear-gradient(120deg, #38bdf8, #a78bfa 60%, #f472b6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: -0.025em;
+  }
+  h1 + .lede {
+    font-size: 17px;
+    color: var(--muted);
+    margin-bottom: 36px;
+    max-width: 760px;
+  }
+  h2 {
+    font-size: 26px;
+    margin: 56px 0 12px;
+    letter-spacing: -0.015em;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--accent-strong); }
+  h4 { font-size: 14px; margin: 16px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  p { margin: 8px 0 12px; }
+  ul, ol { margin: 8px 0 16px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--code-border);
+    font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    font-size: 0.86em;
+    color: var(--accent-strong);
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.55;
+    margin: 12px 0;
+  }
+  pre code {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--text);
+  }
+  .tag-add { color: #4ade80; }
+  .tag-del { color: #f87171; }
+  .tag-key { color: #c084fc; }
+  .tag-str { color: #fbbf24; }
+  .tag-cmt { color: #64748b; font-style: italic; }
+  .tag-fn  { color: #60a5fa; }
+  .tag-num { color: #f472b6; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin: 20px 0;
+  }
+  .card.warn { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.06); }
+  .card.danger { border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.06); }
+  .card.good { border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.05); }
+  .card h3 { margin-top: 0; }
+  .badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-right: 6px;
+  }
+  .badge.layer-1 { background: rgba(56,189,248,.15); color:#7dd3fc; border:1px solid rgba(56,189,248,.35); }
+  .badge.layer-2 { background: rgba(168,85,247,.15); color:#c4b5fd; border:1px solid rgba(168,85,247,.35); }
+  .badge.layer-3 { background: rgba(251,191,36,.15); color:#fcd34d; border:1px solid rgba(251,191,36,.35); }
+  .badge.layer-4 { background: rgba(52,211,153,.15); color:#6ee7b7; border:1px solid rgba(52,211,153,.35); }
+  .badge.danger { background: rgba(248,113,113,.15); color: #fca5a5; border:1px solid rgba(248,113,113,.35); }
+  .badge.good { background: rgba(52,211,153,.15); color: #6ee7b7; border:1px solid rgba(52,211,153,.35); }
+  .badge.muted { background: var(--surface-2); color: var(--muted); border:1px solid var(--border); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background: var(--surface-2);
+    font-weight: 700;
+    color: var(--accent-strong);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 12px;
+  }
+  tr:last-child td { border-bottom: none; }
+  td.num { font-variant-numeric: tabular-nums; font-family: 'JetBrains Mono', Consolas, monospace; }
+  td.win { color: #6ee7b7; font-weight: 700; }
+  td.lose { color: #fca5a5; font-weight: 700; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  @media (max-width: 1100px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+  .stat .value { font-size: 26px; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
+  .stat .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* Diagram */
+  svg.diagram { width: 100%; height: auto; max-width: 100%; }
+  .diagram-frame {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin: 20px 0;
+  }
+
+  /* File reference pill */
+  .filepath {
+    display: inline-block;
+    background: rgba(56,189,248,.08);
+    border: 1px solid rgba(56,189,248,.25);
+    border-radius: 6px;
+    padding: 1px 8px;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 12px;
+    color: var(--accent-strong);
+    margin: 0 2px;
+  }
+
+  /* Flow box */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .flow .step { display: flex; gap: 10px; align-items: flex-start; }
+  .flow .num { color: var(--accent); font-weight: 800; min-width: 22px; }
+  .flow .arrow { color: var(--muted); padding-left: 32px; }
+
+  details { margin: 12px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; }
+  details summary { cursor: pointer; font-weight: 700; color: var(--accent-strong); padding: 4px 0; }
+  details[open] summary { margin-bottom: 10px; }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 0; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc">
+    <div class="brand">Quizzz</div>
+    <div class="subbrand">Sync &amp; Cost Architecture</div>
+
+    <h2>Tổng quan</h2>
+    <a href="#overview">Mục đích &amp; bài toán</a>
+    <a href="#storage-layers">4 lớp lưu trữ</a>
+    <a href="#data-flow">Sync data flow</a>
+
+    <h2>Sync chi tiết</h2>
+    <a href="#vocab-sync">Vocabulary sync</a>
+    <a href="#progress-sync">Quiz progress sync</a>
+    <a href="#settings-sync">Settings &amp; decks</a>
+    <a href="#sw-restart">Service worker restart</a>
+
+    <h2>4 lớp tối ưu</h2>
+    <a href="#layer-1">Lớp 1: Milestone-only</a>
+    <a href="#layer-2">Lớp 2: Cross-session dedup</a>
+    <a href="#layer-3">Lớp 3: Counter alarm</a>
+    <a href="#layer-4">Lớp 4: chrome.storage.sync</a>
+
+    <h2>Chi phí</h2>
+    <a href="#pricing">Bảng giá Firebase</a>
+    <a href="#cost-before">Trước tối ưu</a>
+    <a href="#cost-after">Sau tối ưu</a>
+
+    <h2>Vận hành</h2>
+    <a href="#code-map">Code map</a>
+    <a href="#tradeoffs">Trade-offs</a>
+    <a href="#debug">Debug guide</a>
+    <a href="#future">Roadmap</a>
+  </nav>
+
+  <main>
+    <h1 id="top">Sync &amp; Cost Architecture</h1>
+    <p class="lede">
+      Tài liệu kỹ thuật mô tả tường tận cách Quizzz đồng bộ dữ liệu giữa local và Firestore,
+      và 4 lớp tối ưu được áp dụng để giữ chi phí Firebase trong tầm <b>≤ ¥300/tháng</b>
+      ngay cả ở kịch bản extreme <b>1000 users × 1000 quiz/ngày</b>.
+    </p>
+
+    <!-- ============================================ -->
+    <h2 id="overview">1. Mục đích &amp; bài toán</h2>
+
+    <div class="grid-3">
+      <div class="stat">
+        <div class="label">Mục tiêu UX</div>
+        <div class="value" style="color: var(--accent);">Cross-device</div>
+        <div class="hint">User dùng nhiều máy: laptop công ty, máy nhà, mobile Chrome — phải thấy cùng từ vựng &amp; tiến trình.</div>
+      </div>
+      <div class="stat">
+        <div class="label">Mục tiêu kỹ thuật</div>
+        <div class="value" style="color: var(--good);">Eventual consistency</div>
+        <div class="hint">Local là source-of-truth thường ngày; cloud là backup &amp; canonical state cho cross-device.</div>
+      </div>
+      <div class="stat">
+        <div class="label">Mục tiêu tài chính</div>
+        <div class="value" style="color: var(--warn);">≤ ¥300/tháng</div>
+        <div class="hint">~$2/tháng. Giới hạn cứng để giữ extension free cho user mà không lỗ.</div>
+      </div>
+    </div>
+
+    <h3>Tại sao phải tối ưu chi phí?</h3>
+    <p>
+      Firebase Firestore tính tiền theo <b>writes</b>, <b>reads</b>, <b>storage</b>, <b>egress</b>.
+      Free tier chỉ 600k writes/tháng &amp; 1.5M reads/tháng. Một extension học từ vựng là ứng dụng
+      <b>write-heavy</b> bất thường: mỗi câu trả lời quiz đều có thể tạo ra một write nếu không cẩn thận.
+      Với 1000 users × 100 quiz/ngày, mặc định đã ~3M writes/tháng — vượt free tier 5x.
+    </p>
+
+    <div class="card warn">
+      <h3>⚠ Vấn đề kinh điển trong extension học ngôn ngữ</h3>
+      <p style="margin-bottom: 0;">
+        Nếu mỗi quiz attempt sync ngay lên cloud, một power user trả 1000 câu/ngày sẽ tốn
+        ~600-800 writes/ngày (do 1 từ thường được drill nhiều lần qua nhiều session).
+        Với 1000 users như vậy, chi phí lên đến <b>~$33 ≈ ¥4,950/tháng</b> — gấp 16 lần budget.
+      </p>
+    </div>
+
+    <!-- ============================================ -->
+    <h2 id="storage-layers">2. Bốn lớp lưu trữ</h2>
+    <p>
+      Quizzz không chỉ dùng Firestore. Mỗi loại dữ liệu được đặt vào <b>lớp lưu trữ phù hợp nhất</b>
+      tuỳ theo kích thước, tần suất truy cập, và yêu cầu cross-device.
+    </p>
+
+    <div class="diagram-frame">
+      <svg class="diagram" viewBox="0 0 900 320" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.4"/>
+            <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.1"/>
+          </linearGradient>
+          <linearGradient id="g2" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#a855f7" stop-opacity="0.4"/>
+            <stop offset="100%" stop-color="#a855f7" stop-opacity="0.1"/>
+          </linearGradient>
+          <linearGradient id="g3" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.4"/>
+            <stop offset="100%" stop-color="#22c55e" stop-opacity="0.1"/>
+          </linearGradient>
+          <linearGradient id="g4" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.4"/>
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.1"/>
+          </linearGradient>
+        </defs>
+        <!-- Layer 1: IndexedDB -->
+        <rect x="40" y="40" width="820" height="50" rx="8" fill="url(#g1)" stroke="#0ea5e9" stroke-width="1.5"/>
+        <text x="60" y="65" fill="#7dd3fc" font-family="JetBrains Mono, Consolas" font-size="13" font-weight="700">IndexedDB</text>
+        <text x="60" y="82" fill="#cbd5e1" font-size="11">~10-50 MB · Dictionary entries (jisho, JMdict) · Read-only sau download · Không sync</text>
+        <text x="780" y="68" fill="#94a3b8" font-size="11" text-anchor="end">FREE</text>
+        <!-- Layer 2: chrome.storage.local -->
+        <rect x="40" y="105" width="820" height="50" rx="8" fill="url(#g2)" stroke="#a855f7" stroke-width="1.5"/>
+        <text x="60" y="130" fill="#c4b5fd" font-family="JetBrains Mono, Consolas" font-size="13" font-weight="700">chrome.storage.local</text>
+        <text x="60" y="147" fill="#cbd5e1" font-size="11">~5-10 MB · Words, settings, decks, dailyStats, sync queues, lastSyncedStats</text>
+        <text x="780" y="133" fill="#94a3b8" font-size="11" text-anchor="end">FREE · Per-device</text>
+        <!-- Layer 3: chrome.storage.sync -->
+        <rect x="40" y="170" width="820" height="50" rx="8" fill="url(#g3)" stroke="#22c55e" stroke-width="1.5"/>
+        <text x="60" y="195" fill="#86efac" font-family="JetBrains Mono, Consolas" font-size="13" font-weight="700">chrome.storage.sync</text>
+        <text x="60" y="212" fill="#cbd5e1" font-size="11">100 KB · Aggregate daily stats (Lớp 4) · Cross-device qua Google Account · 0 chi phí Firebase</text>
+        <text x="780" y="198" fill="#86efac" font-size="11" text-anchor="end">FREE · Cross-device</text>
+        <!-- Layer 4: Firestore -->
+        <rect x="40" y="235" width="820" height="50" rx="8" fill="url(#g4)" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="60" y="260" fill="#fcd34d" font-family="JetBrains Mono, Consolas" font-size="13" font-weight="700">Firestore (cloud)</text>
+        <text x="60" y="277" fill="#cbd5e1" font-size="11">Per-user vocabulary docs, settings, decks · Source of truth cross-device · TÍNH TIỀN</text>
+        <text x="780" y="263" fill="#fbbf24" font-size="11" text-anchor="end">$$$ · Cần tối ưu</text>
+      </svg>
+    </div>
+
+    <h3>Khi nào dùng lớp nào?</h3>
+    <table>
+      <thead>
+        <tr><th>Loại dữ liệu</th><th>Lớp lưu</th><th>Lý do</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Dictionary (~50k entries)</td><td><span class="badge layer-1">IndexedDB</span></td><td>Quá lớn cho chrome.storage; chỉ đọc; không cần sync</td></tr>
+        <tr><td>Word list (vocabulary)</td><td><span class="badge layer-2">storage.local</span> + <span class="badge layer-4">Firestore</span></td><td>Cần cross-device; local là cache để tránh đọc cloud mỗi lần</td></tr>
+        <tr><td>Settings, decks</td><td><span class="badge layer-2">storage.local</span> + <span class="badge layer-4">Firestore</span></td><td>Nhỏ, ít thay đổi, dễ sync</td></tr>
+        <tr><td>Sync queues (dirty IDs, deletes)</td><td><span class="badge layer-2">storage.local</span></td><td>Persistent qua SW restart; per-device</td></tr>
+        <tr><td>lastSyncedStats, counterBuffer</td><td><span class="badge layer-2">storage.local</span></td><td>Per-device cache cho tối ưu sync; có thể tái tạo</td></tr>
+        <tr><td>Daily aggregate stats</td><td><span class="badge layer-3">storage.sync</span></td><td>Cross-device FREE qua Google Account; nhỏ &lt; 8KB/key</td></tr>
+        <tr><td>Per-word daily entries</td><td><span class="badge layer-2">storage.local</span></td><td>Có thể lớn (5000 từ/ngày); chỉ cần local</td></tr>
+      </tbody>
+    </table>
+
+    <!-- ============================================ -->
+    <h2 id="data-flow">3. High-level data flow</h2>
+
+    <div class="diagram-frame">
+      <svg class="diagram" viewBox="0 0 900 380" xmlns="http://www.w3.org/2000/svg">
+        <!-- User actions -->
+        <rect x="20" y="20" width="180" height="80" rx="10" fill="rgba(56,189,248,.12)" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="110" y="48" text-anchor="middle" fill="#7dd3fc" font-size="13" font-weight="700">Quiz / Options UI</text>
+        <text x="110" y="68" text-anchor="middle" fill="#cbd5e1" font-size="11">QuizCard.tsx</text>
+        <text x="110" y="84" text-anchor="middle" fill="#cbd5e1" font-size="11">VocabularyManager.tsx</text>
+
+        <!-- Storage local -->
+        <rect x="350" y="20" width="200" height="80" rx="10" fill="rgba(168,85,247,.12)" stroke="#a855f7" stroke-width="1.5"/>
+        <text x="450" y="48" text-anchor="middle" fill="#c4b5fd" font-size="13" font-weight="700">chrome.storage.local</text>
+        <text x="450" y="68" text-anchor="middle" fill="#cbd5e1" font-size="11">words, settings, syncDirtyWordIds</text>
+        <text x="450" y="84" text-anchor="middle" fill="#cbd5e1" font-size="11">syncCounterBuffer, lastSyncedStats</text>
+
+        <!-- SW background -->
+        <rect x="350" y="160" width="200" height="100" rx="10" fill="rgba(251,191,36,.12)" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="450" y="190" text-anchor="middle" fill="#fcd34d" font-size="13" font-weight="700">Service Worker</text>
+        <text x="450" y="210" text-anchor="middle" fill="#cbd5e1" font-size="11">background/index.ts</text>
+        <text x="450" y="226" text-anchor="middle" fill="#cbd5e1" font-size="11">sync.ts (debounce, batch)</text>
+        <text x="450" y="246" text-anchor="middle" fill="#94a3b8" font-size="10">alarms: 15min sync · 60min counter</text>
+
+        <!-- Firestore -->
+        <rect x="700" y="160" width="180" height="100" rx="10" fill="rgba(248,113,113,.12)" stroke="#f87171" stroke-width="1.5"/>
+        <text x="790" y="190" text-anchor="middle" fill="#fca5a5" font-size="13" font-weight="700">Firestore</text>
+        <text x="790" y="210" text-anchor="middle" fill="#cbd5e1" font-size="11">users/{uid}/vocabulary/*</text>
+        <text x="790" y="226" text-anchor="middle" fill="#cbd5e1" font-size="11">settings, decks</text>
+        <text x="790" y="246" text-anchor="middle" fill="#fbbf24" font-size="10">$$$</text>
+
+        <!-- chrome.storage.sync -->
+        <rect x="700" y="20" width="180" height="80" rx="10" fill="rgba(34,197,94,.12)" stroke="#22c55e" stroke-width="1.5"/>
+        <text x="790" y="48" text-anchor="middle" fill="#86efac" font-size="13" font-weight="700">chrome.storage.sync</text>
+        <text x="790" y="68" text-anchor="middle" fill="#cbd5e1" font-size="11">d_2025_05_08, d_2025_05_07</text>
+        <text x="790" y="84" text-anchor="middle" fill="#86efac" font-size="10">FREE · Lớp 4</text>
+
+        <!-- Other devices -->
+        <rect x="20" y="290" width="180" height="70" rx="10" fill="rgba(100,116,139,.15)" stroke="#64748b" stroke-width="1.5"/>
+        <text x="110" y="318" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="700">Other devices</text>
+        <text x="110" y="338" text-anchor="middle" fill="#94a3b8" font-size="11">(laptop, work, mobile)</text>
+
+        <!-- Arrows -->
+        <line x1="200" y1="60" x2="345" y2="60" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="270" y="52" text-anchor="middle" fill="#94a3b8" font-size="10">setWords()</text>
+
+        <line x1="450" y1="105" x2="450" y2="155" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="490" y="135" fill="#94a3b8" font-size="10">message UPDATE_WORD_PROGRESS</text>
+
+        <line x1="555" y1="200" x2="695" y2="200" stroke="#f87171" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="625" y="192" text-anchor="middle" fill="#fca5a5" font-size="10">batched writes</text>
+
+        <line x1="555" y1="170" x2="695" y2="60" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <text x="660" y="120" fill="#86efac" font-size="10">aggregate (free)</text>
+
+        <line x1="790" y1="260" x2="600" y2="320" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#arrow)"/>
+        <line x1="790" y1="100" x2="200" y2="320" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#arrow)"/>
+        <text x="350" y="335" fill="#94a3b8" font-size="10">sync via Google Account / Firestore</text>
+
+        <defs>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L9,3 z" fill="#64748b"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+
+    <div class="legend">
+      <span><span class="dot" style="background:#38bdf8"></span> UI / user input</span>
+      <span><span class="dot" style="background:#a855f7"></span> Local storage</span>
+      <span><span class="dot" style="background:#f59e0b"></span> Service worker (sync logic)</span>
+      <span><span class="dot" style="background:#f87171"></span> Firestore (paid)</span>
+      <span><span class="dot" style="background:#22c55e"></span> chrome.storage.sync (free)</span>
+    </div>
+
+    <!-- ============================================ -->
+    <h2 id="vocab-sync">4. Vocabulary sync (per-word docs)</h2>
+
+    <h3>Cách user thêm/sửa/xoá từ</h3>
+    <ol>
+      <li>UI gọi <code>setWords()</code> → ghi vào <code>chrome.storage.local</code> ngay lập tức (immediate UX feedback).</li>
+      <li>Đồng thời gọi <code>queueVocabularyDelta({ changed: [...], removed: [...] })</code>.</li>
+      <li>Delta queue tích luỹ trong RAM + persist xuống <code>syncDirtyWordIds</code> (để SW restart không mất).</li>
+      <li>Sau debounce <b>1.5s</b> không có edit mới → <code>flushPendingVocabularyDelta()</code>.</li>
+      <li>Flush gom theo CHUNK 400 doc/batch → <code>writeBatch.commit()</code> → Firestore.</li>
+      <li>Sau commit thành công: clear dirty IDs, ghi <code>lastSyncedStats</code>.</li>
+    </ol>
+
+    <h3>Tombstone cho deletes</h3>
+    <p>
+      Khi user xoá từ, ID đi vào <code>syncDeletedWordIds</code>. Sync alarm sẽ
+      <code>batch.delete()</code> các ID này lên Firestore, sau đó clear queue.
+      Tombstone xử lý <i>trước</i> dirty pushes để tránh re-add bị undone bởi delete cũ.
+    </p>
+
+    <pre><code><span class="tag-cmt">// Vocabulary write path (simplified)</span>
+<span class="tag-fn">setWords</span>(newWords)                 <span class="tag-cmt">// 1. local immediate</span>
+  └→ <span class="tag-fn">queueVocabularyDelta</span>({ changed, removed })
+      └→ <span class="tag-fn">scheduleDirtyWordMark</span>(id)   <span class="tag-cmt">// 2. mark dirty</span>
+      └→ <span class="tag-fn">setTimeout</span>(<span class="tag-fn">flushPendingVocabularyDelta</span>, <span class="tag-num">1500</span>)
+                      └→ <span class="tag-fn">writeBatch</span>(db).set(...).<span class="tag-fn">commit</span>()
+                      └→ <span class="tag-fn">clearDirtyWordIds</span>(syncedIds)
+                      └→ <span class="tag-fn">recordSyncedStats</span>(snapshots)</code></pre>
+
+    <!-- ============================================ -->
+    <h2 id="progress-sync">5. Quiz progress sync (per-attempt)</h2>
+
+    <p>
+      Đây là <b>hot path</b> tốn nhiều writes nhất. Mỗi câu trả lời quiz cập nhật stats của 1 từ:
+      <code>correctCount</code>, <code>wrongCount</code>, <code>nextReviewAt</code>, <code>memoryStage</code>...
+    </p>
+
+    <h3>Flow trước khi tối ưu</h3>
+    <div class="flow">
+      <div class="step"><span class="num">1</span><span>User chọn đáp án trong <span class="filepath">QuizCard.tsx</span></span></div>
+      <div class="arrow">↓</div>
+      <div class="step"><span class="num">2</span><span><code>applySingleWordUpdate(word)</code> → tính stats mới (SRS, memory score)</span></div>
+      <div class="arrow">↓</div>
+      <div class="step"><span class="num">3</span><span>Local: <code>scheduleWordsWrite(nextWords)</code> → debounce 350ms ghi storage.local</span></div>
+      <div class="arrow">↓</div>
+      <div class="step"><span class="num">4</span><span>Cloud: <code>sendWordProgressSyncMessage()</code> → message <code>UPDATE_WORD_PROGRESS</code> → background</span></div>
+      <div class="arrow">↓</div>
+      <div class="step"><span class="num">5</span><span>Background gọi <code>updateWordProgressInCloud(id, stats)</code> trong <span class="filepath">sync.ts</span></span></div>
+      <div class="arrow">↓</div>
+      <div class="step"><span class="num">6</span><span><code>scheduleDirtyWordMark(id)</code> + add vào <code>_pendingProgressById</code> Map</span></div>
+      <div class="arrow">↓</div>
+      <div class="step"><span class="num">7</span><span>Debounce timer 5s reset mỗi lần. Khi user dừng quiz 5s → <code>flushPendingWordProgressSync()</code></span></div>
+      <div class="arrow">↓</div>
+      <div class="step"><span class="num">8</span><span><code>writeBatch.commit()</code> → Firestore. <b>1 write/từ</b>.</span></div>
+    </div>
+
+    <div class="card warn">
+      <h3>⚠ Tại sao flow này tốn?</h3>
+      <p>
+        Mỗi quiz session 50 câu → 50 lần <code>UPDATE_WORD_PROGRESS</code>. Pending Map dedup theo wordId,
+        nhưng nếu 50 câu là 50 từ khác nhau → 50 writes tại flush. Một user heavy 1000 quiz/ngày
+        có thể tạo <b>~600-800 writes/ngày</b>.
+      </p>
+      <p style="margin-bottom:0;">
+        <b>Cốt lõi vấn đề:</b> phần lớn các update chỉ thay đổi <i>counter</i> (correctCount tăng từ 5→6).
+        Counter này có thể được tái tạo từ local hoặc bỏ qua không sync mà UX không bị ảnh hưởng.
+      </p>
+    </div>
+
+    <h3>Flow sau khi tối ưu (Lớp 1+2+3)</h3>
+
+    <pre><code><span class="tag-cmt">// src/shared/sync.ts (sau tối ưu)</span>
+<span class="tag-key">export async function</span> <span class="tag-fn">updateWordProgressInCloud</span>(wordId, progressPatch) {
+  <span class="tag-key">if</span> (!wordId) <span class="tag-key">return</span>;
+  <span class="tag-key">await</span> <span class="tag-fn">routeProgressPatch</span>(wordId, progressPatch);
+}
+
+<span class="tag-key">async function</span> <span class="tag-fn">routeProgressPatch</span>(wordId, progressPatch) {
+  <span class="tag-cmt">// Lớp 2: lấy snapshot lần sync cuối</span>
+  <span class="tag-key">const</span> lastSynced = <span class="tag-key">await</span> <span class="tag-fn">getLastSyncedStats</span>(wordId);
+  <span class="tag-key">const</span> wouldBe = { ...lastSynced, ...progressPatch };
+
+  <span class="tag-cmt">// Lớp 1: phân loại milestone vs trivial</span>
+  <span class="tag-key">const</span> milestone = <span class="tag-fn">isMilestoneChange</span>({ oldStats: lastSynced, newStats: wouldBe });
+
+  <span class="tag-key">if</span> (milestone) {
+    <span class="tag-cmt">// Path cũ: mark dirty, debounce 5s, flush qua _pendingProgressById</span>
+    <span class="tag-fn">scheduleDirtyWordMark</span>(wordId);
+    _pendingProgressById.<span class="tag-fn">set</span>(wordId, { ..._pendingProgressById.<span class="tag-fn">get</span>(wordId), ...progressPatch });
+    <span class="tag-fn">setTimeout</span>(flushPendingWordProgressSync, <span class="tag-num">5000</span>);
+    <span class="tag-key">return</span>;
+  }
+
+  <span class="tag-cmt">// Lớp 3: trivial → buffer cho hourly alarm flush</span>
+  <span class="tag-key">await</span> <span class="tag-fn">appendCounterPatch</span>(wordId, progressPatch);  <span class="tag-cmt">// persist xuống storage.local</span>
+}</code></pre>
+
+    <h3>Định nghĩa milestone</h3>
+    <p>
+      <span class="filepath">@src/shared/syncMilestone.ts</span> quyết định:
+    </p>
+    <table>
+      <thead><tr><th>Field thay đổi</th><th>Milestone?</th><th>Lý do</th></tr></thead>
+      <tbody>
+        <tr><td><code>memoryStage</code> (learning→stable...)</td><td><span class="badge good">YES</span></td><td>Cross-device cần biết user đã thuộc</td></tr>
+        <tr><td><code>schedulerPool</code></td><td><span class="badge good">YES</span></td><td>Pool transition là sự kiện SRS quan trọng</td></tr>
+        <tr><td><code>repetitions</code></td><td><span class="badge good">YES</span></td><td>SRS counter chính</td></tr>
+        <tr><td><code>nextReviewAt</code> shift &gt; 6h</td><td><span class="badge good">YES</span></td><td>Schedule thay đổi đáng kể</td></tr>
+        <tr><td><code>isFlagged</code></td><td><span class="badge good">YES</span></td><td>User intent, hiếm</td></tr>
+        <tr><td><code>progressResetAt</code></td><td><span class="badge good">YES</span></td><td>User reset progress</td></tr>
+        <tr><td><code>learnedCycles</code></td><td><span class="badge good">YES</span></td><td>Học xong 1 chu kỳ</td></tr>
+        <tr><td><code>easeFactor</code>, <code>interval</code></td><td><span class="badge good">YES</span></td><td>SRS parameters</td></tr>
+        <tr><td><code>correctCount</code> tăng 1</td><td><span class="badge danger">NO</span></td><td>Counter trivial, có thể tái tạo</td></tr>
+        <tr><td><code>wrongCount</code> tăng 1</td><td><span class="badge danger">NO</span></td><td>Counter trivial</td></tr>
+        <tr><td><code>lastReviewedAt</code> update</td><td><span class="badge danger">NO</span></td><td>Timestamp không thiết yếu cross-device</td></tr>
+        <tr><td><code>lastResponseTimeMs</code></td><td><span class="badge danger">NO</span></td><td>Per-device statistic</td></tr>
+        <tr><td><code>recentHistory</code></td><td><span class="badge danger">NO</span></td><td>Detail tracking, không quan trọng</td></tr>
+        <tr><td><code>nextReviewAt</code> shift ≤ 6h</td><td><span class="badge danger">NO</span></td><td>Routine micro-tweak, để hourly alarm flush</td></tr>
+      </tbody>
+    </table>
+
+    <!-- ============================================ -->
+    <h2 id="settings-sync">6. Settings &amp; decks sync</h2>
+    <p>
+      Settings và decks ít thay đổi (theme, deck switch, mastery threshold...). Mỗi lần đổi:
+    </p>
+    <ul>
+      <li>Local: <code>setSettings()</code> ngay → storage.local</li>
+      <li>Cloud: schedule debounce <b>1.5s</b> → ghi document <code>users/{uid}/settings</code> với <code>merge: true</code></li>
+      <li><code>onSnapshot</code> listener: detect khi cloud thay đổi (từ device khác) → đẩy về local, emit event lên UI</li>
+      <li>Self-echo suppression: bỏ qua snapshot do chính mình vừa ghi (so timestamp/etag)</li>
+    </ul>
+
+    <h2 id="sw-restart">7. Service worker restart resilience</h2>
+    <p>
+      Chrome MV3 service worker có thể bị kill bất kỳ lúc nào sau ~30s idle. Mọi state in-memory đều mất.
+      Để không mất data:
+    </p>
+    <table>
+      <thead><tr><th>State</th><th>Persistence</th><th>Recovery</th></tr></thead>
+      <tbody>
+        <tr><td><code>_pendingProgressById</code> Map</td><td>✗ in-memory</td><td>Dirty IDs persisted; alarm sweep sẽ push lại</td></tr>
+        <tr><td><code>_dirtyWriteQueue</code> (vocab delta)</td><td>✓ <code>syncDirtyWordIds</code></td><td>SW restart → đọc lại, flush tiếp</td></tr>
+        <tr><td><code>_pendingCounterById</code></td><td>✓ <code>syncCounterBuffer</code></td><td>Persistent qua restart</td></tr>
+        <tr><td><code>lastSyncedStats</code></td><td>✓ <code>syncLastStatsByWordId</code></td><td>Cache tự rebuild từ storage</td></tr>
+        <tr><td><code>_progressSyncTimer</code></td><td>✗ timer mất</td><td>Alarm 15min sẽ sweep dirty</td></tr>
+      </tbody>
+    </table>
+
+    <hr/>
+
+    <!-- ============================================ -->
+    <h2 id="layer-1">8. <span class="badge layer-1">LỚP 1</span> Milestone-only sync</h2>
+    <p><b>File:</b> <span class="filepath">@src/shared/syncMilestone.ts</span></p>
+
+    <h3>Vấn đề giải quyết</h3>
+    <p>
+      90% các progress patches chỉ tăng counter (correctCount/wrongCount). Đó là noise — không cần
+      sync ngay, vì counter có thể được flush sau hoặc tái tạo. Lớp 1 phân loại patch trước khi
+      đẩy vào pipeline sync.
+    </p>
+
+    <h3>Code core</h3>
+    <pre><code><span class="tag-key">const</span> NEXT_REVIEW_MILESTONE_THRESHOLD_MS = <span class="tag-num">6 * 60 * 60 * 1000</span>; <span class="tag-cmt">// 6h</span>
+
+<span class="tag-key">const</span> MILESTONE_FIELDS = [
+  <span class="tag-str">'isFlagged'</span>, <span class="tag-str">'progressResetAt'</span>, <span class="tag-str">'schedulerPool'</span>,
+  <span class="tag-str">'memoryStage'</span>, <span class="tag-str">'repetitions'</span>, <span class="tag-str">'learnedCycles'</span>,
+  <span class="tag-str">'easeFactor'</span>, <span class="tag-str">'interval'</span>,
+];
+
+<span class="tag-key">export function</span> <span class="tag-fn">isMilestoneChange</span>({ oldStats, newStats }) {
+  <span class="tag-key">if</span> (!oldStats) <span class="tag-key">return</span> <span class="tag-key">true</span>;  <span class="tag-cmt">// first sync always milestone</span>
+
+  <span class="tag-key">for</span> (<span class="tag-key">const</span> key <span class="tag-key">of</span> MILESTONE_FIELDS) {
+    <span class="tag-key">if</span> (!<span class="tag-fn">sameStatField</span>(oldStats[key], newStats[key])) <span class="tag-key">return</span> <span class="tag-key">true</span>;
+  }
+
+  <span class="tag-key">const</span> oldNext = oldStats.nextReviewAt ?? <span class="tag-num">0</span>;
+  <span class="tag-key">const</span> newNext = newStats.nextReviewAt ?? <span class="tag-num">0</span>;
+  <span class="tag-key">if</span> (<span class="tag-fn">Math.abs</span>(newNext - oldNext) &gt; NEXT_REVIEW_MILESTONE_THRESHOLD_MS) <span class="tag-key">return</span> <span class="tag-key">true</span>;
+
+  <span class="tag-key">return</span> <span class="tag-key">false</span>;
+}</code></pre>
+
+    <h3>Hiệu quả</h3>
+    <div class="grid-3">
+      <div class="stat"><div class="label">Trước</div><div class="value lose">~600/user/day</div><div class="hint">Mỗi attempt = 1 write</div></div>
+      <div class="stat"><div class="label">Sau Lớp 1</div><div class="value good">~10-30/user/day</div><div class="hint">Chỉ milestone đi cloud ngay</div></div>
+      <div class="stat"><div class="label">Giảm</div><div class="value" style="color:var(--accent)">~95%</div><div class="hint">Counter chuyển sang Lớp 3</div></div>
+    </div>
+
+    <!-- ============================================ -->
+    <h2 id="layer-2">9. <span class="badge layer-2">LỚP 2</span> Cross-session dedup</h2>
+    <p><b>File:</b> <span class="filepath">@src/shared/syncCounterBuffer.ts</span></p>
+
+    <h3>Vấn đề giải quyết</h3>
+    <p>
+      Lớp 1 cần biết "lần sync trước cloud có gì" để so sánh. Lớp 2 maintain
+      <code>syncLastStatsByWordId</code>: snapshot mỗi từ đã từng được sync thành công lên cloud.
+      Cache này có in-memory + persistent ở <code>chrome.storage.local</code>, tự invalidate qua
+      <code>storage.onChanged</code> khi multi-tab.
+    </p>
+
+    <h3>Storage schema</h3>
+    <pre><code><span class="tag-cmt">// chrome.storage.local</span>
+{
+  <span class="tag-str">"syncLastStatsByWordId"</span>: {
+    <span class="tag-str">"word_abc123"</span>: { repetitions: <span class="tag-num">3</span>, nextReviewAt: <span class="tag-num">1738848000000</span>,
+                       memoryStage: <span class="tag-str">"stable"</span>, easeFactor: <span class="tag-num">2.5</span>, ... },
+    <span class="tag-str">"word_def456"</span>: { ... }
+  },
+  <span class="tag-str">"syncCounterBuffer"</span>: {
+    <span class="tag-str">"word_abc123"</span>: { correctCount: <span class="tag-num">8</span>, wrongCount: <span class="tag-num">2</span>, lastReviewedAt: <span class="tag-num">1738892000000</span> },
+    <span class="tag-str">"word_xyz789"</span>: { correctCount: <span class="tag-num">1</span>, ... }
+  }
+}</code></pre>
+
+    <h3>Khi nào cập nhật <code>lastSyncedStats</code>?</h3>
+    <ul>
+      <li>Sau <code>flushPendingWordProgressSync()</code> commit thành công (path milestone)</li>
+      <li>Sau <code>flushPendingCounterBuffer()</code> commit thành công (path counter)</li>
+      <li>Sau <code>pushDirtyWordsForUser()</code> push cả word (path alarm)</li>
+      <li>Sau <code>mergeAndSync()</code> restore từ cloud (seed initial)</li>
+    </ul>
+
+    <h3>Cross-session dedup tự nhiên</h3>
+    <p>
+      Sau mỗi flush thành công, <code>lastSyncedStats</code> được stamp. Lần đo milestone tiếp theo
+      so với snapshot này nên các counter tăng tiếp tục được phân loại trivial. Heavy user drill
+      cùng từ qua nhiều session → cùng một field <code>repetitions</code> chỉ được sync một lần
+      đến khi nó thực sự tăng (= milestone).
+    </p>
+
+    <!-- ============================================ -->
+    <h2 id="layer-3">10. <span class="badge layer-3">LỚP 3</span> Counter flush alarm</h2>
+    <p><b>File:</b> <span class="filepath">@src/background/index.ts</span> + <code>flushPendingCounterBuffer()</code> trong <span class="filepath">sync.ts</span></p>
+
+    <h3>Vấn đề giải quyết</h3>
+    <p>
+      Counter changes vẫn cần lên cloud cuối cùng (để cross-device thấy số lần đã ôn).
+      Lớp 3 batch tất cả counter pending vào <b>1 alarm/giờ</b> — tối đa 24 batched writes/ngày
+      thay vì 600+ per-attempt writes.
+    </p>
+
+    <h3>Setup alarm</h3>
+    <pre><code><span class="tag-key">async function</span> <span class="tag-fn">setupCounterFlushAlarm</span>(enabled) {
+  <span class="tag-key">await</span> chrome.alarms.<span class="tag-fn">clear</span>(<span class="tag-str">'counter-flush-timer'</span>);
+  <span class="tag-key">if</span> (!enabled) <span class="tag-key">return</span>;
+  chrome.alarms.<span class="tag-fn">create</span>(<span class="tag-str">'counter-flush-timer'</span>, { periodInMinutes: <span class="tag-num">60</span> });
+}
+
+<span class="tag-cmt">// Wired vào onInstalled, onStartup, onSyncStatusChanged (chỉ chạy khi signed-in)</span>
+<span class="tag-fn">onSyncStatusChanged</span>((status) =&gt; {
+  <span class="tag-fn">setupCloudSyncAlarm</span>(!!status.uid);
+  <span class="tag-fn">setupCounterFlushAlarm</span>(!!status.uid);
+});</code></pre>
+
+    <h3>Handler</h3>
+    <pre><code>chrome.alarms.onAlarm.<span class="tag-fn">addListener</span>(<span class="tag-key">async</span> (alarm) =&gt; {
+  <span class="tag-key">if</span> (alarm.name === <span class="tag-str">'counter-flush-timer'</span>) {
+    <span class="tag-key">await</span> <span class="tag-fn">flushPendingCounterBuffer</span>();  <span class="tag-cmt">// drain buffer → Firestore</span>
+    <span class="tag-key">return</span>;
+  }
+  <span class="tag-cmt">// ... other alarms</span>
+});</code></pre>
+
+    <h3>Flush logic</h3>
+    <ol>
+      <li>Đọc <code>syncCounterBuffer</code> từ storage.local</li>
+      <li>Nếu rỗng → return</li>
+      <li><b>Optimistically clear</b> buffer trước khi commit (để concurrent <code>appendCounterPatch</code> không bị overwrite)</li>
+      <li>Chunk 400 doc/batch → <code>writeBatch.set()</code> với <code>merge: true</code></li>
+      <li>Commit → ghi <code>recordSyncedStats(snapshots)</code></li>
+      <li>Nếu lỗi: <b>re-buffer</b> tất cả patches qua <code>appendCounterPatch</code> để alarm lần sau retry</li>
+    </ol>
+
+    <!-- ============================================ -->
+    <h2 id="layer-4">11. <span class="badge layer-4">LỚP 4</span> Daily stats qua chrome.storage.sync</h2>
+    <p><b>File:</b> <span class="filepath">@src/shared/dailyStatsSync.ts</span></p>
+
+    <h3>Vấn đề giải quyết</h3>
+    <p>
+      Daily aggregate (tổng quiz, correct rate, time spent) là số liệu cross-device hữu ích nhưng
+      <b>không cần</b> nằm ở Firestore. Chrome có sẵn <code>chrome.storage.sync</code> đồng bộ qua
+      Google Account — <b>FREE</b>, quota 100KB/area, 8KB/key, 120 writes/min.
+    </p>
+
+    <h3>Storage layout</h3>
+    <pre><code><span class="tag-cmt">// chrome.storage.sync (cross-device qua Google Account)</span>
+{
+  <span class="tag-str">"d_2025_05_08"</span>: { a: <span class="tag-num">145</span>, c: <span class="tag-num">132</span>, s: <span class="tag-num">1820</span>, w: <span class="tag-num">12</span>, q: <span class="tag-num">3</span> },
+  <span class="tag-str">"d_2025_05_07"</span>: { a: <span class="tag-num">89</span>,  c: <span class="tag-num">81</span>,  s: <span class="tag-num">1100</span>, w: <span class="tag-num">5</span>,  q: <span class="tag-num">2</span> },
+  <span class="tag-cmt">// ... up to 30 days retention</span>
+}
+<span class="tag-cmt">// a=attempts, c=correct, s=seconds spent, w=newWordsLearned, q=quizSessions</span></code></pre>
+
+    <h3>Schedule strategy</h3>
+    <ul>
+      <li>Mỗi <code>recordDailyAttempt</code> / <code>recordDailyQuizSession</code> → gọi <code>scheduleAggregateSync()</code></li>
+      <li>Debounce <b>30s</b> — busy session chỉ ghi 1 lần</li>
+      <li>Ceiling <b>5 phút</b> — session dài vẫn được flush periodically</li>
+      <li>Flush merge với cloud bằng <code>Math.max()</code> — counter monotonic, không cần CRDT phức tạp</li>
+    </ul>
+
+    <h3>Conflict resolution: max() merge</h3>
+    <p>
+      Hai device cùng quiz: device A có <code>{a: 50}</code>, device B có <code>{a: 30}</code>.
+      Khi sync, mỗi device merge với cloud bằng max → cuối cùng cloud có <code>{a: 50}</code>.
+      Eventual consistency tự nhiên, không cần lock hay vector clock.
+    </p>
+
+    <div class="card good">
+      <h3>✓ Hiệu ứng phụ tích cực</h3>
+      <p style="margin-bottom: 0;">
+        Lớp 4 cho phép user xem <i>cross-device activity</i> ngay cả khi chưa sign-in Firebase.
+        Chỉ cần Chrome đăng nhập Google Account là đủ. UX tốt hơn cho user mới.
+      </p>
+    </div>
+
+    <hr/>
+
+    <!-- ============================================ -->
+    <h2 id="pricing">12. Bảng giá Firebase Firestore (Tokyo)</h2>
+
+    <table>
+      <thead><tr><th>Hạng mục</th><th>Free tier/tháng</th><th>Beyond free</th></tr></thead>
+      <tbody>
+        <tr><td>Document writes</td><td class="num">600,000</td><td class="num">$0.18 / 100k</td></tr>
+        <tr><td>Document reads</td><td class="num">1,500,000</td><td class="num">$0.06 / 100k</td></tr>
+        <tr><td>Document deletes</td><td class="num">600,000</td><td class="num">$0.02 / 100k</td></tr>
+        <tr><td>Storage</td><td class="num">1 GB</td><td class="num">$0.18 / GB-month</td></tr>
+        <tr><td>Network egress</td><td class="num">10 GB</td><td class="num">$0.12 / GB</td></tr>
+      </tbody>
+    </table>
+
+    <p>Tỷ giá quy ước: $1 ≈ ¥150 (làm tròn cho dễ tính).</p>
+
+    <!-- ============================================ -->
+    <h2 id="cost-before">13. Chi phí trước tối ưu</h2>
+
+    <h3>Scenario A: 1000 users × 100 quiz/ngày (normal)</h3>
+    <table>
+      <thead><tr><th>Metric</th><th>Per user/ngày</th><th>Total/tháng</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Writes</td><td class="num">~70</td><td class="num">2.1M</td><td class="num lose">~$2.70</td></tr>
+        <tr><td>Reads</td><td class="num">~30</td><td class="num">900k</td><td class="num good">$0 (free)</td></tr>
+        <tr><td>Storage</td><td class="num">2 KB</td><td class="num">2 GB</td><td class="num">$0.18</td></tr>
+        <tr><td>Egress</td><td class="num">~5 KB</td><td class="num">~150 MB</td><td class="num good">$0 (free)</td></tr>
+        <tr><td colspan="3"><b>Tổng</b></td><td class="num lose"><b>~$2.88 ≈ ¥430/tháng</b></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Scenario B: 1000 users × 1000 quiz/ngày (extreme)</h3>
+    <table>
+      <thead><tr><th>Metric</th><th>Per user/ngày</th><th>Total/tháng</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Writes</td><td class="num">~600</td><td class="num">18M</td><td class="num lose">~$31.32</td></tr>
+        <tr><td>Reads</td><td class="num">~50</td><td class="num">1.5M</td><td class="num good">$0 (sát)</td></tr>
+        <tr><td>Storage</td><td class="num">5 KB</td><td class="num">5 GB</td><td class="num">$0.72</td></tr>
+        <tr><td>Egress</td><td class="num">~50 KB</td><td class="num">~1.5 GB</td><td class="num good">$0 (free)</td></tr>
+        <tr><td colspan="3"><b>Tổng</b></td><td class="num lose"><b>~$32 ≈ ¥4,800/tháng</b></td></tr>
+      </tbody>
+    </table>
+
+    <div class="card danger">
+      <h3>✗ Vượt budget 16x ở extreme case</h3>
+      <p style="margin-bottom: 0;">Phải có chiến lược tối ưu mạnh để chịu được power user.</p>
+    </div>
+
+    <!-- ============================================ -->
+    <h2 id="cost-after">14. Chi phí sau khi áp dụng 4 lớp</h2>
+
+    <h3>Scenario A: 1000 users × 100 quiz/ngày</h3>
+    <table>
+      <thead><tr><th>Metric</th><th>Per user/ngày</th><th>Total/tháng</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Writes (milestone)</td><td class="num">~5</td><td class="num">150k</td><td class="num good">$0 (free)</td></tr>
+        <tr><td>Writes (counter alarm)</td><td class="num">~3</td><td class="num">90k</td><td class="num good">$0 (free)</td></tr>
+        <tr><td>Reads</td><td class="num">~30</td><td class="num">900k</td><td class="num good">$0 (free)</td></tr>
+        <tr><td>Storage</td><td class="num">2 KB</td><td class="num">2 GB</td><td class="num">$0.18</td></tr>
+        <tr><td colspan="3"><b>Tổng</b></td><td class="num win"><b>~$0.18 ≈ ¥27/tháng</b></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Scenario B: 1000 users × 1000 quiz/ngày</h3>
+    <table>
+      <thead><tr><th>Metric</th><th>Per user/ngày</th><th>Total/tháng</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Writes (milestone)</td><td class="num">~15</td><td class="num">450k</td><td class="num good">$0 (free)</td></tr>
+        <tr><td>Writes (counter alarm 24/day)</td><td class="num">~10</td><td class="num">300k</td><td class="num">$0 (sát)</td></tr>
+        <tr><td>Reads</td><td class="num">~50</td><td class="num">1.5M</td><td class="num good">$0 (sát)</td></tr>
+        <tr><td>Storage</td><td class="num">5 KB</td><td class="num">5 GB</td><td class="num">$0.72</td></tr>
+        <tr><td>Daily aggregate</td><td>—</td><td>0 Firestore</td><td class="num win">$0 (chrome.sync)</td></tr>
+        <tr><td colspan="3"><b>Tổng</b></td><td class="num win"><b>~$1.00 ≈ ¥150/tháng</b></td></tr>
+      </tbody>
+    </table>
+
+    <div class="card good">
+      <h3>✓ Trong budget với headroom 2x</h3>
+      <p style="margin-bottom: 0;">
+        ¥150 &lt; ¥300 budget, còn dư cho growth. Nếu users tăng lên 2000 vẫn an toàn.
+      </p>
+    </div>
+
+    <h3>Tổng hợp before/after</h3>
+    <table>
+      <thead><tr><th>Scenario</th><th>Trước</th><th>Sau Lớp 1+2</th><th>Sau cả 4 lớp</th><th>Giảm</th></tr></thead>
+      <tbody>
+        <tr><td>100 quiz/ngày, 1000 users</td><td class="num">¥430</td><td class="num">¥80</td><td class="num win">¥27</td><td class="num win">94%</td></tr>
+        <tr><td>1000 quiz/ngày, 1000 users</td><td class="num lose">¥4,800</td><td class="num">¥600</td><td class="num win">¥150</td><td class="num win">97%</td></tr>
+      </tbody>
+    </table>
+
+    <hr/>
+
+    <!-- ============================================ -->
+    <h2 id="code-map">15. Code map &amp; module dependencies</h2>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Cloud sync core</h3>
+        <ul>
+          <li><span class="filepath">src/shared/sync.ts</span> — Firestore client, batch flush, auth, restore</li>
+          <li><span class="filepath">src/shared/firebase.ts</span> — Firebase SDK init</li>
+          <li><span class="filepath">src/background/index.ts</span> — Service worker, alarms, message router</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Cost optimization layers</h3>
+        <ul>
+          <li><span class="filepath">src/shared/syncMilestone.ts</span> — <span class="badge layer-1">L1</span> milestone logic</li>
+          <li><span class="filepath">src/shared/syncCounterBuffer.ts</span> — <span class="badge layer-2">L2</span> lastSyncedStats + buffer</li>
+          <li><span class="filepath">src/shared/dailyStatsSync.ts</span> — <span class="badge layer-4">L4</span> chrome.storage.sync aggregate</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Local data</h3>
+        <ul>
+          <li><span class="filepath">src/shared/storage.ts</span> — <code>getWords/setWords/getSettings</code></li>
+          <li><span class="filepath">src/shared/db.ts</span> — IndexedDB dictionary</li>
+          <li><span class="filepath">src/shared/dailyStats.ts</span> — Daily quiz log</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>UI consumers</h3>
+        <ul>
+          <li><span class="filepath">src/quiz/QuizCard.tsx</span> — gửi <code>UPDATE_WORD_PROGRESS</code></li>
+          <li><span class="filepath">src/options/VocabularyManager.tsx</span> — gọi <code>queueVocabularyDelta</code></li>
+          <li><span class="filepath">src/options/DailyStatsPanel.tsx</span> — đọc daily stats</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Public API (các hàm exported quan trọng)</h3>
+    <table>
+      <thead><tr><th>Function</th><th>File</th><th>Mục đích</th></tr></thead>
+      <tbody>
+        <tr><td><code>updateWordProgressInCloud</code></td><td>sync.ts</td><td>Entry point từ QuizCard, route milestone vs counter</td></tr>
+        <tr><td><code>queueVocabularyDelta</code></td><td>sync.ts</td><td>Add/edit/delete word</td></tr>
+        <tr><td><code>flushPendingWordProgressSync</code></td><td>sync.ts</td><td>Drain pending milestone (debounced 5s)</td></tr>
+        <tr><td><code>flushPendingCounterBuffer</code></td><td>sync.ts</td><td>Drain counter buffer (hourly alarm)</td></tr>
+        <tr><td><code>pushDirtyWordsForUser</code></td><td>sync.ts</td><td>Sweep mọi dirty IDs (15min alarm)</td></tr>
+        <tr><td><code>syncIfSignedIn</code></td><td>sync.ts</td><td>Manual "Sync Now" + auto on signin</td></tr>
+        <tr><td><code>mergeAndSync</code></td><td>sync.ts</td><td>Restore từ cloud (lần đầu signin)</td></tr>
+        <tr><td><code>isMilestoneChange</code></td><td>syncMilestone.ts</td><td>Pure decision: milestone vs trivial</td></tr>
+        <tr><td><code>scheduleAggregateSync</code></td><td>dailyStatsSync.ts</td><td>Debounced flush daily stats lên chrome.sync</td></tr>
+      </tbody>
+    </table>
+
+    <!-- ============================================ -->
+    <h2 id="tradeoffs">16. Trade-offs &amp; edge cases</h2>
+
+    <table>
+      <thead><tr><th>Trade-off</th><th>Mức độ</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Counter cloud lag tới 1h</td>
+          <td><span class="badge muted">TRUNG BÌNH</span></td>
+          <td>UI dùng local counter, user không nhận biết. Manual "Sync Now" flush ngay.</td>
+        </tr>
+        <tr>
+          <td>Reinstall mất counter của giờ chưa flush</td>
+          <td><span class="badge muted">THẤP</span></td>
+          <td>Milestone đã sync (learned status, SRS schedule). Chỉ counter tăng dần bị mất.</td>
+        </tr>
+        <tr>
+          <td>Cross-device counter desync</td>
+          <td><span class="badge muted">THẤP</span></td>
+          <td>Daily aggregate qua chrome.sync (Lớp 4) bù lại view tổng quan.</td>
+        </tr>
+        <tr>
+          <td>Code phức tạp hơn (lastSyncedStats cache)</td>
+          <td><span class="badge muted">TRUNG BÌNH</span></td>
+          <td>Tách module riêng <code>syncCounterBuffer.ts</code> để dễ test.</td>
+        </tr>
+        <tr>
+          <td>SW có thể bị kill giữa flush counter buffer</td>
+          <td><span class="badge muted">THẤP</span></td>
+          <td>Optimistic clear + re-buffer on error. Persistent storage backup.</td>
+        </tr>
+        <tr>
+          <td>Lỡ phân loại trivial nhầm thành milestone</td>
+          <td><span class="badge muted">THẤP</span></td>
+          <td>Bias an toàn về phía over-sync. Chỉ tốn write thừa, không mất data.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Edge case: User offline lâu rồi online</h3>
+    <ol>
+      <li>Counter buffer accumulate trong <code>chrome.storage.local</code> qua nhiều ngày</li>
+      <li>SW restart nhiều lần → buffer vẫn còn</li>
+      <li>Khi online + signin → counter alarm hoặc manual "Sync Now" flush hết</li>
+      <li>Cloud catch up với local trong 1 batched write</li>
+    </ol>
+
+    <h3>Edge case: Hai device cùng quiz từ giống nhau</h3>
+    <ol>
+      <li>Device A: <code>correctCount: 5 → 6</code> (trivial, vào counter buffer)</li>
+      <li>Device B: <code>correctCount: 5 → 6</code> (trivial, vào counter buffer)</li>
+      <li>Sau 1h, A flush trước → cloud có <code>{correctCount: 6}</code></li>
+      <li>B flush sau → ghi đè <code>{correctCount: 6}</code> (idempotent)</li>
+      <li>Mất 1 attempt của B nếu không học cùng từ. <b>Acceptable</b> vì đây chỉ là counter, không phải SRS state.</li>
+    </ol>
+    <p>
+      Nếu muốn chính xác tuyệt đối: cần CRDT counter (G-Counter). Nhưng cho mục đích UX (hiển thị
+      số lần đã ôn), max() merge là đủ.
+    </p>
+
+    <!-- ============================================ -->
+    <h2 id="debug">17. Debug guide</h2>
+
+    <h3>Console logs cần xem</h3>
+    <pre><code><span class="tag-cmt">// chrome://extensions → Inspect service worker</span>
+[VocabTap:sync] flushPendingCounterBuffer { uid, flushedWords: <span class="tag-num">42</span> }
+[VocabTap:sync] pushDirtyWordsForUser { uid, pushedDirty: <span class="tag-num">3</span>, deletedTombstones: <span class="tag-num">0</span> }
+[VocabTap:sync] mergeAndSync done { uid, pushedWords, finalLocalCount }
+[VocabTap:sync] syncNow push-only complete { uid, pushedCount }
+[VocabTap:dailyStatsSync] cloud read failed <span class="tag-cmt">// nếu lỗi quota</span></code></pre>
+
+    <h3>Inspect chrome.storage.local</h3>
+    <pre><code><span class="tag-cmt">// DevTools console của trang options</span>
+chrome.storage.local.<span class="tag-fn">get</span>(<span class="tag-key">null</span>, console.log);
+
+<span class="tag-cmt">// Các key liên quan tối ưu</span>
+chrome.storage.local.<span class="tag-fn">get</span>([
+  <span class="tag-str">'syncDirtyWordIds'</span>,         <span class="tag-cmt">// dirty queue</span>
+  <span class="tag-str">'syncDeletedWordIds'</span>,       <span class="tag-cmt">// tombstone queue</span>
+  <span class="tag-str">'syncCounterBuffer'</span>,        <span class="tag-cmt">// Lớp 3 buffer</span>
+  <span class="tag-str">'syncLastStatsByWordId'</span>,    <span class="tag-cmt">// Lớp 2 dedup baseline</span>
+  <span class="tag-str">'syncMeta'</span>,                 <span class="tag-cmt">// { lastSyncAt }</span>
+], console.log);</code></pre>
+
+    <h3>Inspect chrome.storage.sync (Lớp 4)</h3>
+    <pre><code>chrome.storage.sync.<span class="tag-fn">get</span>(<span class="tag-key">null</span>, console.log);
+<span class="tag-cmt">// → { d_2025_05_08: { a, c, s, w, q }, d_2025_05_07: {...}, ... }</span></code></pre>
+
+    <h3>Firebase Console — quan sát writes</h3>
+    <ol>
+      <li>Firebase Console → Project → Firestore → <b>Usage</b></li>
+      <li>Xem biểu đồ Document writes. Sau khi triển khai 4 lớp, đường writes phẳng đáng kể trong khoảng giờ user active.</li>
+      <li>So sánh writes/day giữa 2 tuần before/after để verify hiệu quả thực tế.</li>
+    </ol>
+
+    <h3>Force flush khi test</h3>
+    <pre><code><span class="tag-cmt">// Trong DevTools console của SW</span>
+<span class="tag-fn">flushPendingWordProgressSync</span>();   <span class="tag-cmt">// flush milestone ngay</span>
+<span class="tag-fn">flushPendingCounterBuffer</span>();      <span class="tag-cmt">// flush counter buffer ngay</span>
+<span class="tag-fn">flushAggregateSync</span>();             <span class="tag-cmt">// flush daily aggregate ngay</span></code></pre>
+
+    <!-- ============================================ -->
+    <h2 id="future">18. Roadmap</h2>
+
+    <h3>Đã có (production-ready)</h3>
+    <ul>
+      <li>✓ Vocabulary delta queue + 1.5s debounce</li>
+      <li>✓ Quiz progress 5s debounce + Map dedup</li>
+      <li>✓ Settings 1.5s debounce</li>
+      <li>✓ Tombstone queue cho deletes</li>
+      <li>✓ Self-echo suppression (Firestore listener vs chính mình ghi)</li>
+      <li>✓ Persistent dirty IDs qua SW restart</li>
+      <li>✓ <span class="badge layer-1">L1</span> Milestone-only sync</li>
+      <li>✓ <span class="badge layer-2">L2</span> Cross-session dedup</li>
+      <li>✓ <span class="badge layer-3">L3</span> Counter flush alarm 60min</li>
+      <li>✓ <span class="badge layer-4">L4</span> Daily stats qua chrome.storage.sync</li>
+    </ul>
+
+    <h3>Có thể thêm khi cần (chưa làm)</h3>
+    <ul>
+      <li>Compress field names: <code>correctCount</code> → <code>cc</code> để giảm 30% storage. Cần migration.</li>
+      <li>Telemetry counter (<code>lifetimeQuizCount</code>) để biết user pattern thực tế</li>
+      <li>Auto-throttle cho extreme heavy users (&gt; 2000 quiz/ngày)</li>
+      <li>DailyStatsPanel UI hiện badge "from another device" cho ngày sync từ máy khác</li>
+      <li>Adaptive alarm: counter flush 30min cho heavy user, 2h cho light user</li>
+      <li>Quota awareness: pause sync khi gần đụng free tier limit</li>
+    </ul>
+
+    <h3>KPIs cần monitor sau triển khai</h3>
+    <ul>
+      <li><b>Writes/day per active user</b> — kỳ vọng giảm 90%+ vs trước tối ưu</li>
+      <li><b>P99 sync lag</b> — không quá 1h cho counter, không quá 30s cho milestone</li>
+      <li><b>Free tier consumption %</b> — nếu vượt 80%, alert</li>
+      <li><b>Storage growth rate</b> — words/user trung bình tăng đều, không spike bất thường</li>
+    </ul>
+
+    <hr/>
+
+    <p style="color: var(--muted); font-size: 13px; text-align: center; margin-top: 40px;">
+      Tài liệu này được sinh ra như một deep-dive nội bộ. Cập nhật khi đổi major design.<br/>
+      <span style="opacity:.6;">Quizzz · Sync &amp; Cost Architecture · v1</span>
+    </p>
+  </main>
+</div>
+
+<script>
+  // Highlight active TOC link based on scroll position
+  const links = document.querySelectorAll('nav.toc a');
+  const sections = Array.from(links).map(l => document.querySelector(l.getAttribute('href')));
+  function update() {
+    const y = window.scrollY + 120;
+    let active = sections[0];
+    for (const s of sections) {
+      if (s && s.offsetTop <= y) active = s;
+    }
+    links.forEach(l => {
+      const isActive = active && l.getAttribute('href') === '#' + active.id;
+      l.style.background = isActive ? 'rgba(56,189,248,.12)' : '';
+      l.style.borderLeftColor = isActive ? '#38bdf8' : 'transparent';
+      l.style.color = isActive ? '#7dd3fc' : '';
+    });
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+</script>
+</body>
+</html>

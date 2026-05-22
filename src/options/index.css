@@ -1,0 +1,227 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0b1220;
+  --bg-elevated: #101a2d;
+  --surface: #13203a;
+  --surface-soft: #182845;
+  --border: rgba(129, 161, 214, 0.18);
+  --border-strong: rgba(129, 161, 214, 0.28);
+  --text: #edf4ff;
+  --text-muted: #9fb2d1;
+  --accent: #58c4ff;
+  --accent-hover: #83d5ff;
+  --accent-strong: #0ea5e9;
+  --correct: #38c172;
+  --wrong: #ff6b6b;
+  --shadow-soft: 0 16px 40px rgba(3, 10, 24, 0.22);
+  --shadow-card: 0 10px 26px rgba(3, 10, 24, 0.18);
+  --row-hover: rgba(88, 196, 255, 0.08);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f3f7fc;
+    --bg-elevated: #eaf1fa;
+    --surface: #ffffff;
+    --surface-soft: #f7fbff;
+    --border: rgba(79, 112, 161, 0.18);
+    --border-strong: rgba(79, 112, 161, 0.28);
+    --text: #122033;
+    --text-muted: #607289;
+    --accent: #0ea5e9;
+    --accent-hover: #0284c7;
+    --accent-strong: #0369a1;
+    --correct: #16a34a;
+    --wrong: #dc2626;
+    --shadow-soft: 0 18px 44px rgba(19, 32, 51, 0.08);
+    --shadow-card: 0 10px 26px rgba(19, 32, 51, 0.08);
+    --row-hover: rgba(14, 165, 233, 0.07);
+  }
+}
+
+/* Explicit theme overrides — must come after @media to win */
+:root[data-theme="dark"] {
+  --bg: #0b1220;
+  --bg-elevated: #101a2d;
+  --surface: #13203a;
+  --surface-soft: #182845;
+  --border: rgba(129, 161, 214, 0.18);
+  --border-strong: rgba(129, 161, 214, 0.28);
+  --text: #edf4ff;
+  --text-muted: #9fb2d1;
+  --accent: #58c4ff;
+  --accent-hover: #83d5ff;
+  --accent-strong: #0ea5e9;
+  --correct: #38c172;
+  --wrong: #ff6b6b;
+  --shadow-soft: 0 16px 40px rgba(3, 10, 24, 0.22);
+  --shadow-card: 0 10px 26px rgba(3, 10, 24, 0.18);
+  --row-hover: rgba(88, 196, 255, 0.08);
+}
+
+:root[data-theme="light"] {
+  --bg: #f3f7fc;
+  --bg-elevated: #eaf1fa;
+  --surface: #ffffff;
+  --surface-soft: #f7fbff;
+  --border: rgba(79, 112, 161, 0.18);
+  --border-strong: rgba(79, 112, 161, 0.28);
+  --text: #122033;
+  --text-muted: #607289;
+  --accent: #0ea5e9;
+  --accent-hover: #0284c7;
+  --accent-strong: #0369a1;
+  --correct: #16a34a;
+  --wrong: #dc2626;
+  --shadow-soft: 0 18px 44px rgba(19, 32, 51, 0.08);
+  --shadow-card: 0 10px 26px rgba(19, 32, 51, 0.08);
+  --row-hover: rgba(14, 165, 233, 0.07);
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  font-family: 'Noto Sans JP', system-ui, sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(88, 196, 255, 0.08), transparent 28%),
+    radial-gradient(circle at top right, rgba(14, 165, 233, 0.06), transparent 22%),
+    linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg) 100%);
+  color: var(--text);
+}
+
+* { box-sizing: border-box; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+input, textarea, select {
+  background: var(--surface-soft);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(88, 196, 255, 0.12);
+}
+input::placeholder, textarea::placeholder { color: var(--text-muted); }
+
+button {
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.options-shell {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.options-main {
+  flex: 1;
+  min-width: 0;
+  padding: 24px;
+  overflow: auto;
+}
+
+.options-topbar,
+.options-content {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.options-topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 16px;
+  margin-bottom: 18px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  box-shadow: var(--shadow-card);
+}
+
+.options-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.options-tab {
+  /* Truly equal-width tabs so the dashboard nav looks consistent regardless
+   * of label length differences between languages or variable counts (e.g.
+   * the library tab shows a "(N)" suffix that grows with the deck). We use
+   * a fixed width plus ellipsis fallback so a 4-digit count never makes the
+   * Library tab visually larger than its siblings. */
+  flex: 0 0 auto;
+  width: 130px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.options-tab.active {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-soft));
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  color: var(--accent-strong);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+.options-actions {
+  grid-column: 2;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  justify-self: end;
+}
+
+.options-action-btn {
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.options-action-btn.secondary {
+  background: var(--surface-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+}
+
+.options-action-btn.primary {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  border: 1px solid transparent;
+  color: #fff;
+}
+
+.options-narrow-content {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+}
