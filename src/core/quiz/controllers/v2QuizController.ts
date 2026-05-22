@@ -212,6 +212,7 @@ export async function dispatchV2QuizControllerAction(controller: V2QuizControlle
     pronunciationVolume: 75,
     pronunciationLanguage: 'auto',
     minNewPerRound: 1,
+    maxNewPerRound: 3,
     questionsPerSession: controller.batch?.request.batchSize ?? 1,
     freeWritingQuestionsPerSession: 1,
     sessionTimeLimitMin: 0,

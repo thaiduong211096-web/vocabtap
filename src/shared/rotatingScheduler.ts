@@ -84,6 +84,33 @@ function getMinNewPerRound(settings?: Settings): number {
   return clamp(Math.floor(raw), 0, 3)
 }
 
+// Phase 3 (BUG-6): adaptive upper bound for new-word admission. The
+// scheduler reads `maxNewPerRound` lazily so old user data without the
+// field still works (falls back to 3, matching DEFAULT_SETTINGS).
+function getMaxNewPerRound(settings?: Settings): number {
+  const min = getMinNewPerRound(settings)
+  const raw = (settings as Settings | undefined)?.maxNewPerRound
+  if (typeof raw !== 'number' || Number.isNaN(raw)) return Math.max(min, 3)
+  return Math.max(min, clamp(Math.floor(raw), 0, 5))
+}
+
+// Phase 3 follow-up window. Newly admitted words are eligible for the
+// "guaranteed follow-up" boost until either they graduate
+// (`consecutiveCorrect >= LEARNING_GRADUATION_STREAK`) or this many ms
+// have passed since `autoLearnStartedAt`. 7 days matches the report's
+// "follow up at least 2 times in 10-30 questions" target for a typical
+// user pace (a few sessions per day).
+const NEW_FOLLOWUP_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
+function isNewFollowUpWord(word: Word, now: number): boolean {
+  if ((word.stats.schedulerPool ?? 'newQueue') !== 'learningPool') return false
+  if (word.stats.autoLearnType !== 'new') return false
+  if ((word.stats.consecutiveCorrect ?? 0) >= LEARNING_GRADUATION_STREAK) return false
+  const startedAt = word.stats.autoLearnStartedAt ?? 0
+  if (startedAt <= 0) return true // legacy: be inclusive when timestamp missing
+  return (now - startedAt) <= NEW_FOLLOWUP_WINDOW_MS
+}
+
 function isRecentlyWrong(word: Word): boolean {
   const history = word.stats.recentHistory ?? []
   if (history.length === 0) return false
@@ -566,7 +593,20 @@ export function buildRoundScheduleFromPersistentPool(
     ),
     now,
   )
-  const nonWeakPool = shuffle(rotatedActiveWords.filter((word) => !isRepeatSoonWord(word) && !repeatSoonIds.includes(word.id)))
+  // Phase 3 (BUG-5) cooldown: non-weak stable/review/mastered cards that
+  // appeared in the previous round are excluded from the priority pool
+  // for this round. They can still re-enter via the `allCandidates`
+  // fallback if the round is otherwise unfillable. Near-review words and
+  // weak/relearn cards bypass cooldown — their graduation streak depends
+  // on consecutive sampling and they would not be in `nonWeakPool`
+  // anyway, but the explicit `isNearReviewWord` exemption documents the
+  // intent.
+  const nonWeakCandidates = rotatedActiveWords.filter((word) =>
+    !isRepeatSoonWord(word) && !repeatSoonIds.includes(word.id),
+  )
+  const nonWeakPool = shuffle(
+    nonWeakCandidates.filter((word) => !lastRoundIds.has(word.id) || isNearReviewWord(word)),
+  )
     .sort((a, b) => Number(lastRoundIds.has(a.id)) - Number(lastRoundIds.has(b.id)))
 
   const sampled: Word[] = []
@@ -647,7 +687,40 @@ export function buildRoundScheduleFromPersistentPool(
     }
   }
 
-  const minNewPerRound = getMinNewPerRound(settings)
+  // Phase 3 (BUG-5 companion): explicit follow-up boost. Ensure at least
+  // one in-flight new word (still under graduation streak, admitted within
+  // NEW_FOLLOWUP_WINDOW_MS) appears in the round if any exists and the
+  // round has room. The natural learning-bucket priority already prefers
+  // these words, but rounds where weak/relearn cards saturate the weak
+  // quota could otherwise push follow-up out. The boost is intentionally
+  // capped at 1 — Phase 3 wants follow-up *guaranteed*, not *dominant*.
+  if (sampled.length < maxCount) {
+    const followUpAlreadyIn = sampled.some((w) => isNewFollowUpWord(w, now))
+    if (!followUpAlreadyIn) {
+      const followUpCandidates = words.filter((w) => isNewFollowUpWord(w, now) && !used.has(w.id))
+      // Prefer the most-recently-admitted follow-up word so the user sees
+      // continued progress on what they just started.
+      followUpCandidates.sort((a, b) => (b.stats.autoLearnStartedAt ?? 0) - (a.stats.autoLearnStartedAt ?? 0))
+      add(followUpCandidates, 1)
+    }
+  }
+
+  // Phase 3 (BUG-6) adaptive new admission: when the weak backlog
+  // (relearn + learning words still under graduation streak) is thin,
+  // raise the required new-word quota from `minNewPerRound` toward
+  // `maxNewPerRound`. This unblocks new-word starvation when the user
+  // has finished most learning cards. Backlog threshold of 3 matches the
+  // report's recommendation; conservative enough to avoid all-new
+  // runaway batches.
+  const weakBacklog = words.filter((w) => {
+    const pool = (w.stats.schedulerPool ?? 'newQueue') as SchedulerPool
+    if (pool === 'relearnPool') return true
+    if (pool === 'learningPool' && (w.stats.consecutiveCorrect ?? 0) < LEARNING_GRADUATION_STREAK) return true
+    return false
+  }).length
+  const minNewBase = getMinNewPerRound(settings)
+  const maxNewBound = getMaxNewPerRound(settings)
+  const minNewPerRound = weakBacklog < 3 ? Math.max(minNewBase, maxNewBound) : minNewBase
   if (minNewPerRound > 0 && maxCount > 0) {
     const isNewWord = (word: Word) => (word.stats.schedulerPool ?? 'newQueue') === 'newQueue'
     const totalNewAvailable = words.filter(isNewWord).length

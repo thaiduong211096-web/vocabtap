@@ -110,6 +110,13 @@ export interface Settings {
   pronunciationVolume: number;
   pronunciationLanguage: PronunciationLanguage;
   minNewPerRound: number;
+  // Phase 3: upper bound for adaptive new-word admission. When the weak
+  // backlog (relearn + learning words still under graduation streak) is
+  // low, the scheduler may admit up to `maxNewPerRound` new words per
+  // round instead of the strict `minNewPerRound`. Defaults to 3 so the
+  // change is backward-compatible with the previous "min == max == 1"
+  // behaviour for users who never touched the setting.
+  maxNewPerRound: number;
   questionsPerSession: number;
   freeWritingQuestionsPerSession: number;
   sessionTimeLimitMin: number;
@@ -150,6 +157,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pronunciationVolume: 75,
   pronunciationLanguage: 'auto',
   minNewPerRound: 1,
+  maxNewPerRound: 3,
   questionsPerSession: 4,
   freeWritingQuestionsPerSession: 1,
   sessionTimeLimitMin: 0,

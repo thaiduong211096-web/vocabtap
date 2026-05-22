@@ -54,6 +54,21 @@ function sanitizeSettings(settings?: Partial<Settings>): Settings {
         ? merged.minNewPerRound
         : DEFAULT_SETTINGS.minNewPerRound,
     ))),
+    // Phase 3: maxNewPerRound is the adaptive upper bound. Clamped to
+    // [minNewPerRound, 5] so the scheduler can never exceed 5 fresh
+    // admissions per round, and so a misconfigured value (max < min)
+    // cannot make the round drop below the user's minimum.
+    maxNewPerRound: (() => {
+      const min = Math.max(0, Math.min(3, Math.floor(
+        typeof merged.minNewPerRound === 'number'
+          ? merged.minNewPerRound
+          : DEFAULT_SETTINGS.minNewPerRound,
+      )))
+      const raw = typeof merged.maxNewPerRound === 'number'
+        ? merged.maxNewPerRound
+        : DEFAULT_SETTINGS.maxNewPerRound
+      return Math.max(min, Math.min(5, Math.floor(raw)))
+    })(),
     autoQuizSelection: normalizeQuizSelection(merged.autoQuizSelection),
     autoQuizLearningMode: merged.autoQuizLearningMode === 'learn' ? 'learn' : 'review',
     autoQuizDeepEnabled: typeof merged.autoQuizDeepEnabled === 'boolean'
