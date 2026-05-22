@@ -345,6 +345,16 @@ export async function flushWordProgressPatchesToWords(): Promise<void> {
   const settings = sanitizeSettings(storedSettings)
   const sanitized = sanitizeWords(result[StorageKey.Words], settings.activeDeckId || DEFAULT_DECK_ID)
   const patched = applyWordProgressPatches(sanitized.words, progressPatches)
+  // Phase 0 telemetry breadcrumb. Fires at most a few times per quiz
+  // session (on 45s debounce, on session-done, on beforeunload). Routed
+  // through console.debug so it stays out of the default DevTools view
+  // unless the "Verbose" log level is enabled.
+  const patchIds = Object.keys(progressPatches)
+  console.debug('[VocabTap:storage] flushWordProgressPatchesToWords', {
+    patchedCount: patchIds.length,
+    wordIds: patchIds.slice(0, 10),
+    truncated: patchIds.length > 10,
+  })
   await chrome.storage.local.set({ [StorageKey.Words]: patched.words })
   await chrome.storage.local.remove(StorageKey.WordProgressPatches)
 }

@@ -317,3 +317,71 @@ Required pre-conditions for Phase 0:
 - [x] Known stale test `test:quiz-outcome` documented and explicitly excluded from Phase 0 fixes
 
 **Verdict: Phase 0 can begin** as soon as the user gives explicit go-ahead. Phase 0 itself is observation-only and does not modify scheduler, persistence, sync, or QuizCard logic — it only exposes existing telemetry and adds at most one debug breadcrumb.
+
+## Appendix A — Phase 0 manual verification (10-question test deck)
+
+Use this procedure on a DEV build (`npm run build:v2-dev` → load `dist-v2-dev/` as unpacked) so the "Export V2 log" action and the verbose breadcrumb are visible. Production users never see either.
+
+### A.1. Prepare a clean test deck
+
+1. Open the extension Options page.
+2. Create a new deck named e.g. `phase-0-test` (or `test-scheduler`).
+3. Add 30–40 fresh words. Do NOT reuse a production deck — Phase 1/2 changes will perturb stats, and Phase 0 needs a baseline that can be compared cleanly.
+4. Switch the active deck to `phase-0-test` from the deck selector.
+5. In Settings, set `questionsPerSession = 10`.
+
+### A.2. Take a single 10-question quiz
+
+1. Open DevTools on the extension's quiz popup (right-click → Inspect, or use the standalone window). Set the console log level to include "Verbose" so `console.debug` lines surface.
+2. Trigger one quiz (either manual review or auto-quiz; for Phase 0 the manual path is more interesting because BUG-1 lives there).
+3. Answer all 10 questions. Note roughly how long the whole session took.
+4. Observe the console. Expected breadcrumb shape:
+   ```
+   [VocabTap:storage] flushWordProgressPatchesToWords {patchedCount: N, wordIds: [...], truncated: false}
+   ```
+   Pre-Phase-1 behaviour: this breadcrumb fires **after** the 45 s debounce window, or on session-done, or on `beforeunload`. It is NOT expected to fire per-answer.
+
+### A.3. Export and inspect the integrity log
+
+1. Switch to the Options page → `Stats` tab.
+2. Click the **"Export V2 log"** button in the sticky top bar (visible only on DEV builds).
+3. A JSON file `vocabtap-integrity-log-YYYYMMDD-HHMMSS.json` downloads. Open it.
+4. Confirm the file contains:
+   - One entry per answered question (10 entries for a single 10-question session, more if previous sessions are still in the rolling 200-entry buffer).
+   - Each entry has `wordId`, `batchId`, `sessionId`, `beforeV1Stats`, `afterV1Stats`, `simulatedV2Progress`, `recordedAt`, `warnings`.
+   - The `summary` block reports `totalAttempts`, `suspiciousWordIds`, `integrityWarnings`.
+
+### A.4. Reproduce BUG-1 (mid-session close)
+
+1. Start a new 10-question quiz.
+2. Answer questions 1–5.
+3. Close the popup immediately (do **not** wait 45 s).
+4. Reopen the Options page → `Stats` → `Today`.
+5. **Expected (pre-Phase-1)**: some of those 5 words may show `0/0/0/X.Xs` in the Daily table, matching the report's BUG-1 evidence.
+6. Wait a few seconds (the `flushPendingWordProgressSync` from background may catch up).
+7. Re-export the integrity log. Confirm the log *does* contain all 5 answers even though the Daily UI does not.
+
+This is the baseline. Phase 1 success criterion: after Phase 1 lands, repeating steps A.4.1–A.4.4 must show all 5 words with non-zero counts in the Daily UI.
+
+### A.5. Optional — DevTools storage inspection
+
+In DevTools, run in the extension's console:
+
+```js
+chrome.storage.local.get(['words', 'wordProgressPatches', '__vocabtapInternalV2IntegrityLog'], (r) => console.log(r))
+```
+
+Cross-check:
+
+- `words[wordId].stats.correctCount + wrongCount` ↔ what the Daily table shows.
+- `wordProgressPatches[wordId]` ↔ pending patch not yet merged into `words`.
+- `__vocabtapInternalV2IntegrityLog.entries[*].wordId` ↔ what QuizCard logged for the answer.
+
+Mismatch between integrity log and `words` (without a matching unmerged `wordProgressPatches` entry) is exactly the BUG-1 fingerprint.
+
+### A.6. What Phase 0 must NOT do
+
+- Do not change the order of `applySingleWordUpdate` → `saveWordProgressPatches` → `recordDailyAttempt` (that's Phase 1).
+- Do not enable V2 production writes (that's Phase 5 and gated).
+- Do not "fix" mastered pool flooding (that's Phase 2).
+- Do not silence `test:quiz-outcome` even if its regex stops matching after later refactors.

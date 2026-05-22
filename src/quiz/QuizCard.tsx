@@ -4,6 +4,7 @@ import type { AppLang } from '../shared/i18n'
 import { buildPoolFromLegacyFilter, buildQuizPool, hasQuizSelection, type LegacyQuizFilter, type QuizRequest } from '../shared/quizPool'
 import { hydrateWordStats } from '../shared/wordStats'
 import { flushWordProgressPatchesToWords, getWords, saveWordProgressPatches, updateSettings } from '../shared/storage'
+import { INTERNAL_V2_INTEGRITY_LOG_KEY } from '../shared/integrityLog'
 import { recordDailyAttempt, recordDailyQuizSession } from '../shared/dailyStats'
 import { getJlptDisplayLabel, getPosLabel, resolveAppLanguage, setDocumentLanguage } from '../shared/i18n'
 import { getT } from '../shared/locales'
@@ -124,8 +125,6 @@ type PendingReview = {
   autoQuizItem?: AutoQuizSessionItem
   autoQuizResult?: ReviewOutcomeValue
 }
-
-const INTERNAL_V2_INTEGRITY_LOG_KEY = '__vocabtapInternalV2IntegrityLog'
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
