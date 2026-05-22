@@ -1986,7 +1986,20 @@ export default function QuizCard() {
         : undefined}
       role={phase === 'revealed' ? 'button' : undefined}
       tabIndex={phase === 'revealed' ? 0 : undefined}
-      style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: '10px 12px 6px', gap: 6 }}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        width: '100vw',
+        minWidth: 300,
+        minHeight: 340,
+        height: '100vh',
+        boxSizing: 'border-box',
+        padding: '10px 12px 6px',
+        gap: 6,
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        overscrollBehavior: 'contain',
+      }}
     >
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, gap: '0.4rem' }}>
@@ -2108,7 +2121,7 @@ export default function QuizCard() {
       </div>
 
       {/* Answer area */}
-      <div style={{ flexShrink: 0, maxHeight: '56vh', overflow: 'hidden' }}>
+      <div style={{ flex: '0 0 auto', maxHeight: '58vh', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', overscrollBehavior: 'contain' }}>
         {hiddenV2Diagnostics && (
           <div
             style={{
@@ -2118,8 +2131,13 @@ export default function QuizCard() {
               border: hiddenV2Diagnostics.fallbackReason ? '1px solid rgba(248,113,113,0.55)' : '1px solid rgba(56,189,248,0.45)',
               background: hiddenV2Diagnostics.fallbackReason ? 'rgba(127,29,29,0.22)' : 'rgba(8,47,73,0.28)',
               color: resolveTheme(settings.theme) === 'light' ? '#0f172a' : '#e0f2fe',
-              fontSize: '0.62rem',
-              lineHeight: 1.35,
+              fontSize: '0.58rem',
+              lineHeight: 1.28,
+              maxHeight: 128,
+              overflowY: 'auto',
+              overflowX: 'hidden',
+              overscrollBehavior: 'contain',
+              wordBreak: 'break-word',
             }}
           >
             <div style={{ fontWeight: 800 }}>
