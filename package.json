@@ -11,6 +11,7 @@
     "test:quiz-outcome": "node tools/test-quiz-outcome-source-of-truth.mjs",
     "test:auto-quiz": "node tools/test-auto-quiz.mjs",
     "test:sync-merge": "node tools/test-sync-merge.mjs",
+    "test:scheduler-sim": "node tools/simulate-scheduler-distribution.mjs",
     "preview:v2-quiz": "tsx tools/preview-v2-quiz-core.ts",
     "compare:v1-v2-quiz": "tsx --tsconfig tools/tsconfig.json tools/compare-v1-v2-quiz.ts",
     "pack-release": "node tools/pack-release.mjs",

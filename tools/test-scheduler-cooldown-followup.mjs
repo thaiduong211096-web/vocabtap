@@ -284,16 +284,18 @@ function followUpWord(id, opts = {}) {
   assert.ok(followUpInRound, 'follow-up boost failed: recently admitted new word must appear in round')
 }
 
-// ---- F. follow-up natural recurrence across multiple rounds ----
-// Simulate 3 rounds. The follow-up word should appear in at least 2 of them.
+// ---- F. protected follow-up recurrence across multiple rounds ----
+// Simulate 3 rounds with several in-flight new words. Protected follow-up
+// quota should reserve up to 2 slots per 10-question round instead of letting
+// review/mastered/non-weak candidates consume those early-recall slots.
 {
-  const followUp = followUpWord('followup-F', { consecutiveCorrect: 1, progress: 1 })
+  const followUps = Array.from({ length: 4 }, (_, i) => followUpWord(`followup-F-${i}`, { consecutiveCorrect: 1, progress: 1 }))
   const weak = Array.from({ length: 4 }, (_, i) => learningWord(`weakF-${i}`, { consecutiveCorrect: 1 }))
   const review = Array.from({ length: 5 }, (_, i) => recentReviewWord(`revF-${i}`))
-  const words = [followUp, ...weak, ...review]
+  const words = [...followUps, ...weak, ...review]
 
-  let appearances = 0
   let previousState = null
+  const appearances = new Map(followUps.map((word) => [word.id, 0]))
   for (let r = 0; r < 3; r++) {
     const round = buildRoundScheduleFromPersistentPool(
       words,
@@ -303,12 +305,19 @@ function followUpWord(id, opts = {}) {
       settings(),
       NOW + r * 60_000,
     )
-    if (round.roundWords.some((w) => w.id === 'followup-F')) appearances += 1
+    const roundFollowUps = round.roundWords.filter((w) => w.stats.autoLearnType === 'new')
+    assert.ok(
+      roundFollowUps.length >= 2,
+      `protected follow-up quota failed: expected >=2 follow-ups in round ${r + 1}, got ${roundFollowUps.length}`,
+    )
+    for (const word of roundFollowUps) {
+      appearances.set(word.id, (appearances.get(word.id) ?? 0) + 1)
+    }
     previousState = round.nextState
   }
   assert.ok(
-    appearances >= 2,
-    `follow-up recurrence failed: word appeared in ${appearances}/3 rounds (target >= 2)`,
+    [...appearances.values()].some((count) => count >= 2),
+    `follow-up recurrence failed: no follow-up word appeared at least twice (${JSON.stringify(Object.fromEntries(appearances))})`,
   )
 }
 

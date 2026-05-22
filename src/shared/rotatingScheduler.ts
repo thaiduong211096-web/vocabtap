@@ -624,11 +624,31 @@ export function buildRoundScheduleFromPersistentPool(
 
   const { minWeak, maxWeak } = getRoundWeakTarget(maxCount, mode, nonWeakPool.length > 0)
   const preferredRepeatSoon = Math.min(Math.ceil(maxCount * 0.25), maxWeak)
+  const followUpQuota = Math.min(2, Math.max(1, Math.floor(maxCount * 0.2)))
+  const followUpCandidates = sortByInternalWeakPriority(
+    words.filter((word) => isNewFollowUpWord(word, now)),
+    now,
+  ).sort((a, b) =>
+    (a.stats.autoLearnProgress ?? a.stats.consecutiveCorrect ?? 0) - (b.stats.autoLearnProgress ?? b.stats.consecutiveCorrect ?? 0) ||
+    (a.stats.autoLearnStartedAt ?? 0) - (b.stats.autoLearnStartedAt ?? 0) ||
+    (a.stats.lastReviewedAt ?? 0) - (b.stats.lastReviewedAt ?? 0),
+  )
 
   add(weakRepeatSoonWords, preferredRepeatSoon)
 
   if (sampled.length < Math.min(maxCount, minWeak)) {
     add(weakActiveWords, minWeak - sampled.length)
+  }
+
+  // Phase 3b: protect early recalls for newly introduced words as a
+  // dedicated bucket, not merely as a weak-card priority boost. Weak/relearn
+  // cards still get the first minimum quota above, but due review/mastered and
+  // general non-weak candidates cannot consume these slots while eligible
+  // newFollowUp cards exist. For a 10-question round this reserves up to 2
+  // slots, enough for two early recalls without allowing all-new runaway
+  // sessions.
+  if (sampled.length < maxCount && followUpCandidates.length > 0) {
+    add(followUpCandidates, Math.min(followUpQuota, maxCount - sampled.length))
   }
 
   if (sampled.length < maxCount) {
@@ -687,24 +707,6 @@ export function buildRoundScheduleFromPersistentPool(
     }
   }
 
-  // Phase 3 (BUG-5 companion): explicit follow-up boost. Ensure at least
-  // one in-flight new word (still under graduation streak, admitted within
-  // NEW_FOLLOWUP_WINDOW_MS) appears in the round if any exists and the
-  // round has room. The natural learning-bucket priority already prefers
-  // these words, but rounds where weak/relearn cards saturate the weak
-  // quota could otherwise push follow-up out. The boost is intentionally
-  // capped at 1 — Phase 3 wants follow-up *guaranteed*, not *dominant*.
-  if (sampled.length < maxCount) {
-    const followUpAlreadyIn = sampled.some((w) => isNewFollowUpWord(w, now))
-    if (!followUpAlreadyIn) {
-      const followUpCandidates = words.filter((w) => isNewFollowUpWord(w, now) && !used.has(w.id))
-      // Prefer the most-recently-admitted follow-up word so the user sees
-      // continued progress on what they just started.
-      followUpCandidates.sort((a, b) => (b.stats.autoLearnStartedAt ?? 0) - (a.stats.autoLearnStartedAt ?? 0))
-      add(followUpCandidates, 1)
-    }
-  }
-
   // Phase 3 (BUG-6) adaptive new admission: when the weak backlog
   // (relearn + learning words still under graduation streak) is thin,
   // raise the required new-word quota from `minNewPerRound` toward
@@ -736,7 +738,7 @@ export function buildRoundScheduleFromPersistentPool(
           let fallback = -1
           for (let i = sampled.length - 1; i >= 0; i--) {
             const candidate = sampled[i]
-            if (isNewWord(candidate)) continue
+            if (isNewWord(candidate) || isNewFollowUpWord(candidate, now)) continue
             if (fallback === -1) fallback = i
             if (!isRepeatSoonWord(candidate) && !isNearReviewWord(candidate)) return i
           }
