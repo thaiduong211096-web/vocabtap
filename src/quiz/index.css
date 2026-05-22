@@ -162,19 +162,19 @@ body {
 
 /* ---- Question ---- */
 .question-region {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: center;
-  gap: 4px;
+  justify-content: flex-start;
+  gap: 8px;
   overflow: hidden;
 }
 
 .question-scroll-area {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
   width: 100%;
   display: flex;
@@ -183,15 +183,15 @@ body {
   justify-content: flex-start;
   gap: 4px;
   overflow: hidden;
-  /* Keep the prompt compact so the fixed answer grid remains visible. */
-  padding-top: clamp(0.3rem, 2vmin, 1.2rem);
+  /* Keep the prompt compact so the answer grid receives the remaining space. */
+  padding-top: clamp(0.25rem, 1vmin, 0.65rem);
 }
 
 .question-text {
   /* Use vmin instead of vw so the question scales predictably with both popup
    * width and height. This keeps text responsive when users resize the quiz
    * window vertically, not only horizontally. */
-  font-size: clamp(1.75rem, 6.2vmin, 44px);
+  font-size: clamp(1.65rem, 5.6vmin, 42px);
   font-weight: 700;
   text-align: center;
   line-height: 1.15;
@@ -201,7 +201,7 @@ body {
   font-family: 'Noto Sans JP', 'Segoe UI', sans-serif;
   width: 100%;
   max-width: 100%;
-  max-height: 3.8em;
+  max-height: 2.6em;
   overflow: hidden;
   padding: 0 0.25rem;
 }
@@ -211,7 +211,7 @@ body {
  * layouts below. */
 @media (min-width: 900px) and (min-height: 650px) {
   .question-text {
-    font-size: clamp(2.4rem, 6.8vmin, 64px);
+    font-size: clamp(2.2rem, 5.8vmin, 56px);
   }
 }
 
@@ -256,12 +256,12 @@ body {
 }
 
 /* Very compact quiz popups should preserve metadata tags. The quiz window is
- * clamped to a practical minimum, so compact mode shrinks tag spacing/text
- * instead of hiding tags at the minimum supported size. */
+ * clamped by the opener, so compact mode shrinks tag spacing/text instead of
+ * hiding tags at the minimum supported size. */
 @media (max-width: 380px), (max-height: 340px) {
   .question-scroll-area {
     justify-content: flex-start;
-    padding-top: clamp(2rem, 8vmin, 3rem);
+    padding-top: 0.25rem;
   }
 
   .quiz-tags {

@@ -172,7 +172,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto',
   zoom: 1.0,
   popupPosition: { x: -1, y: -1 },
-  popupSize: { width: 640, height: 720 },
+  popupSize: { width: 400, height: 300 },
   autoQuizSelection: { wordGroups: [], kanjiGroups: [] },
   autoQuizLearningMode: 'review',
   autoQuizDeepEnabled: false,

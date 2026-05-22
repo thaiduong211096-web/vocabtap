@@ -1991,8 +1991,8 @@ export default function QuizCard() {
         display: 'flex',
         flexDirection: 'column',
         width: '100vw',
-        minWidth: 520,
-        minHeight: 620,
+        minWidth: 300,
+        minHeight: 340,
         height: '100vh',
         boxSizing: 'border-box',
         padding: '10px 12px 8px',
@@ -2120,7 +2120,7 @@ export default function QuizCard() {
       </div>
 
       {/* Answer area */}
-      <div style={{ flex: '0 0 clamp(250px, 45vh, 340px)', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6, overflow: 'hidden' }}>
+      <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6, overflow: 'hidden' }}>
         {hiddenV2Diagnostics && (
           <div
             style={{
@@ -2193,7 +2193,7 @@ export default function QuizCard() {
           labels={timerLabels}
         />
         {isMultipleChoice ? (
-          <div className={isSingleCol ? 'choices-single' : 'choices'}>
+          <div className={isSingleCol ? 'choices-single' : 'choices'} style={{ flex: '1 1 0', minHeight: 0 }}>
             {item.choices.map((choice, i) => {
               const isC = choice === correctAnswer
               const isW = phase === 'revealed' && choice === selectedChoice && !isC
