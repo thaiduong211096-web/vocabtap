@@ -290,6 +290,43 @@ function applyReviewOutcome(
       quizMode as ReviewQuizMode,
     ),
   )
+  // Phase 4 (BUG-3 + BUG-7): autoLearn / MỚI badge parity.
+  //
+  // The auto-quiz path (applyAutoQuizAnswer in rotatingScheduler) advances
+  // autoLearnType / autoLearnProgress on every answer. Before Phase 4 the
+  // manual review path left these fields alone, so a word answered
+  // correctly through manual review kept its MỚI badge forever even after
+  // the SRS scheduler had moved it well past `learningPool`.
+  //
+  // We only mirror the BADGE fields here — schedulerPool, nextReviewAt,
+  // recentReviewStreak etc. are deliberately NOT touched, because manual
+  // review uses the standard SRS path (getNextSchedulerPoolAfterAnswer
+  // above) and auto-quiz uses a tighter follow-up path; mixing the two
+  // would regress either behaviour.
+  if (!correct) {
+    stats.autoLearnType = 'relearn'
+    stats.autoLearnProgress = 0
+    stats.autoLearnTarget = 3
+    stats.autoLearnStartedAt = stats.autoLearnStartedAt || now
+  } else if (stats.autoLearnType === 'new') {
+    const nextProgress = (stats.autoLearnProgress ?? 0) + 1
+    if (nextProgress >= 5) {
+      stats.autoLearnType = undefined
+      stats.autoLearnProgress = 0
+      stats.autoLearnTarget = undefined
+    } else {
+      stats.autoLearnProgress = nextProgress
+    }
+  } else if (stats.autoLearnType === 'relearn') {
+    const nextProgress = (stats.autoLearnProgress ?? 0) + 1
+    if (nextProgress >= 3) {
+      stats.autoLearnType = undefined
+      stats.autoLearnProgress = 0
+      stats.autoLearnTarget = undefined
+    } else {
+      stats.autoLearnProgress = nextProgress
+    }
+  }
   if (!correct && forceRelearnOnWrong) {
     Object.assign(stats, {
       schedulerPool: 'relearnPool',
