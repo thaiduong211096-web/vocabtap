@@ -58,11 +58,13 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 0.45rem;
-  width: 100%;
-  height: 100%;
+  width: min(100%, 760px);
+  height: clamp(180px, 42vh, 320px);
+  margin: 0 auto;
   /* Equal-row layout: rows must not stretch with content, otherwise a single
    * long answer makes every row taller and the popup re-flows on each
-   * question. */
+   * question. The grid is deliberately height-bounded so enlarged popup
+   * windows do not turn answers into the main flexible region. */
   align-items: stretch;
   min-width: 0;
 }
@@ -71,8 +73,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  width: 100%;
-  height: 100%;
+  width: min(100%, 760px);
+  height: clamp(180px, 42vh, 320px);
+  margin: 0 auto;
   min-width: 0;
   min-height: 0;
 }
@@ -164,7 +167,8 @@ body {
 .question-region {
   flex: 0 0 auto;
   min-height: 0;
-  width: 100%;
+  width: min(100%, 760px);
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -188,10 +192,10 @@ body {
 }
 
 .question-text {
-  /* Use vmin instead of vw so the question scales predictably with both popup
-   * width and height. This keeps text responsive when users resize the quiz
-   * window vertically, not only horizontally. */
-  font-size: clamp(1.65rem, 5.6vmin, 42px);
+  /* Scale the prompt with popup width while capping it before it can create a
+   * tall question block. The answer grid is bounded separately, so the kanji
+   * remains visually prominent when users enlarge the popup. */
+  font-size: clamp(36px, 7vw, 72px);
   font-weight: 700;
   text-align: center;
   line-height: 1.15;
@@ -206,12 +210,11 @@ body {
   padding: 0 0.25rem;
 }
 
-/* Large quiz windows have much more reading space; lift the old 50px cap so
- * the main question remains visually dominant without affecting compact popup
- * layouts below. */
+/* Large quiz windows have more reading space, but the main prompt still uses a
+ * hard cap so the question block stays compact and content-based. */
 @media (min-width: 900px) and (min-height: 650px) {
   .question-text {
-    font-size: clamp(2.2rem, 5.8vmin, 56px);
+    font-size: clamp(42px, 7vw, 72px);
   }
 }
 
