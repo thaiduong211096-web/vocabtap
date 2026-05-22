@@ -108,9 +108,22 @@ export default function DailyStatsPanel({ lang, date, words, settings, onEdit }:
     }
   }, [map, date])
 
-  const newlyStudiedCount = useMemo(() => {
-    return snapshot.entries.filter((entry) => entry.newlyStudied).length
-  }, [snapshot.entries])
+  // Phase 3c (BUG-T3): the summary metric must match the MỚI badge below.
+  // The badge uses live word state (`isNewUnlearnedWord(currentWord)`) and
+  // shows for any word still under the masteryStreakRequired threshold,
+  // regardless of when it was first introduced. The previous counter
+  // (`entry.newlyStudied`) only fired for the very first encounter ever, so
+  // follow-up days where Phase 3b deliberately re-shows in-flight new words
+  // produced summary=0 while the table was full of MỚI rows. Falls back to
+  // the historical flag when the underlying Word has been deleted.
+  const newlyTaggedCount = useMemo(() => {
+    return snapshot.entries.filter((entry) => {
+      const currentWord = wordsById.get(entry.wordId)
+      return currentWord
+        ? isNewUnlearnedWord(currentWord, settings)
+        : !!(entry.newlyStudied && !entry.newlyLearned)
+    }).length
+  }, [snapshot.entries, wordsById, settings])
 
   const filtered = useMemo<DailyWordEntry[]>(() => {
     const q = search.trim().toLowerCase()
@@ -212,7 +225,7 @@ export default function DailyStatsPanel({ lang, date, words, settings, onEdit }:
       {/* Compact metric strip */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8, marginBottom: 4 }}>
         <CompactMetric label={t.dailyReviewed} value={snapshot.reviewedCount.toLocaleString()} hint={t.dailyReviewedHint} color="var(--accent)" />
-        <CompactMetric label={t.dailyNewLearned} value={newlyStudiedCount.toLocaleString()} hint={t.dailyNewLearnedHint} color="#a78bfa" />
+        <CompactMetric label={t.dailyNewLearned} value={newlyTaggedCount.toLocaleString()} hint={t.dailyNewLearnedHint} color="#a78bfa" />
         <CompactMetric label={t.dailyQuizzes} value={snapshot.quizSessions.toLocaleString()} hint={t.dailyQuizzesHint} color="#38bdf8" />
         <CompactMetric label={t.dailyCorrect} value={snapshot.correctCount.toLocaleString()} hint={t.dailyCorrectHint} color="#22c55e" />
         <CompactMetric label={t.dailyWrong} value={snapshot.wrongCount.toLocaleString()} hint={t.dailyWrongHint} color="#ef4444" />

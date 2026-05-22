@@ -51,7 +51,14 @@ export function summarizeV1Stats(stats: {
   lastReviewedAt?: number
 }): IntegrityCounterSnapshot {
   return {
-    attempts: Math.max(0, stats.repetitions ?? 0),
+    // Phase 3c (BUG-T1): `attempts` is the lifetime answer counter. Word
+    // stats have no dedicated `attempts` field; the canonical total is
+    // `correctCount + wrongCount` (mirrored by `rawAnswerHistory` for the
+    // last 50). Previously this was sourced from `stats.repetitions`,
+    // which is an SRS consecutive-correct streak that resets to 0 on any
+    // wrong manual answer — producing false "correct + wrong > attempts"
+    // warnings for every word that has ever been answered wrong.
+    attempts: Math.max(0, (stats.correctCount ?? 0) + (stats.wrongCount ?? 0)),
     correctCount: Math.max(0, stats.correctCount ?? 0),
     wrongCount: Math.max(0, stats.wrongCount ?? 0),
     rawWrongCount: Math.max(0, stats.rawWrongCount ?? 0),

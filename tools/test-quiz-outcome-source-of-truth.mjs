@@ -21,13 +21,28 @@ assert.doesNotMatch(
   'applyReviewOutcome must not derive correctness from quality >= 3',
 )
 
-const advanceMatch = source.match(/const advance = useCallback\(\(\) => \{[\s\S]*?\n  \}, \[applySingleWordUpdate/)
+// Phase 3c: tolerate `async` (added in Phase 1 so advance can `await
+// flushWordsWriteNow()`) and tolerate reordering of the useCallback deps
+// array (Phase 1+ added `appendIntegrityLog` etc. ahead of
+// `applySingleWordUpdate`). The end boundary is now defined as the first
+// line that closes useCallback with any deps array.
+const advanceMatch = source.match(/const advance = useCallback\((?:async )?\(\) => \{[\s\S]*?^\s*\}, \[[^\]]*\]\)/m)
 assert.ok(advanceMatch, 'advance callback should exist')
 const advanceSource = advanceMatch[0]
+assert.ok(
+  /\bapplySingleWordUpdate\b/.test(advanceSource),
+  'advance must still depend on applySingleWordUpdate (storage write hook)',
+)
 
-assert.match(
-  advanceSource,
-  /const \{[^}]*correct[^}]*\} = pendingUpdateRef\.current/s,
+// `correct` must come from pendingUpdateRef.current, either by direct
+// destructure or via an intermediate `pending = pendingUpdateRef.current`
+// alias (the Phase 1+ shape).
+const directlyDestructured = /const \{[^}]*\bcorrect\b[^}]*\} = pendingUpdateRef\.current/s.test(advanceSource)
+const viaIntermediate =
+  /\bconst\s+pending\s*=\s*pendingUpdateRef\.current\b/.test(advanceSource) &&
+  /const \{[^}]*\bcorrect\b[^}]*\} = pending\b/s.test(advanceSource)
+assert.ok(
+  directlyDestructured || viaIntermediate,
   'advance must read pending.correct from the committed review outcome',
 )
 assert.doesNotMatch(

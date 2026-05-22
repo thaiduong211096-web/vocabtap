@@ -1227,7 +1227,15 @@ export function applyAutoQuizAnswer(
 
   if (!correct) {
     if (!skipped) stats.wrongCount += 1
-    stats.repetitions = Math.max(0, stats.repetitions)
+    // Phase 3c (BUG-T2): align with `applyReviewOutcome` in QuizCard.tsx,
+    // which resets `repetitions` to 0 on a wrong answer. Previously the auto
+    // path used `Math.max(0, stats.repetitions)` (a no-op clamp), which
+    // preserved the old streak and made downstream readers — `isDue` in
+    // wordStats and `wordsReviewed` in LibraryStatsPanel — drift between
+    // manual-wronged and auto-wronged words. Scheduler decisions are
+    // unaffected (the scheduler reads `schedulerPool` / `nextReviewAt` /
+    // `consecutiveCorrect`, not `repetitions`).
+    stats.repetitions = 0
     stats.correctStreak = 0
     stats.consecutiveCorrect = 0
     stats.autoLearnType = 'relearn'

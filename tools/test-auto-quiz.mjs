@@ -207,5 +207,36 @@ const now = 1_000_000
   assert.equal(isMilestoneChange({ oldStats, newStats: { ...oldStats, autoLearnStartedAt: now } }), true)
 }
 
+// Phase 3c (BUG-T2): auto-quiz wrong must reset `repetitions` to 0 just
+// like the manual `applyReviewOutcome` does. Before the fix, the wrong
+// branch used `Math.max(0, stats.repetitions)` (a no-op clamp) which
+// preserved the prior streak and made `wordsReviewed` / `isDue` drift
+// between paths.
+{
+  const started = word('rep-reset', {
+    repetitions: 5,
+    correctCount: 7,
+    wrongCount: 2,
+    correctStreak: 5,
+    consecutiveCorrect: 5,
+    schedulerPool: 'recentReviewPool',
+    memoryScore: 60,
+    nextReviewAt: now + 86_400_000,
+  })
+  const after = applyAutoQuizAnswer(
+    { word: started, role: 'learning' },
+    'wrong',
+    baseSettings,
+    [started],
+    now,
+  ).word
+  assert.equal(after.stats.repetitions, 0, 'auto-wrong must reset repetitions to 0')
+  assert.equal(after.stats.correctStreak, 0, 'auto-wrong must reset correctStreak (sister field)')
+  assert.equal(after.stats.consecutiveCorrect, 0, 'auto-wrong must reset consecutiveCorrect (sister field)')
+  assert.equal(after.stats.wrongCount, 3, 'auto-wrong must increment wrongCount')
+  assert.equal(after.stats.correctCount, 7, 'auto-wrong must not touch correctCount')
+  assert.equal(after.stats.schedulerPool, 'relearnPool', 'auto-wrong on a non-new pool routes to relearnPool')
+}
+
 fs.rmSync(tempRoot, { recursive: true, force: true })
 console.log('autoQuiz tests passed')
