@@ -244,13 +244,29 @@ export function migrateWordForScheduler(word: Word, settings: Settings, now = Da
     ? (word.stats.schedulerPool as SchedulerPool)
     : inferLegacyPool(word, settings, now)
 
+  const resolvedPool: SchedulerPool = mergedStats.isFlagged ? 'flaggedPool' : nextPool
+
+  // Phase 2 (BUG-4 companion): self-heal `recentReviewPool` / `masteredPool`
+  // words that have lost their schedule (`nextReviewAt <= 0`). Before the
+  // BUG-4 fix, `isDueByTime` treated zero as "due now", which masked the
+  // missing schedule. Post-fix, zero means "not yet scheduled" and these
+  // words would never re-enter a round. Seeding `nextReviewAt = now`
+  // re-eligibilises them on the next round without overcounting against
+  // SRS — at most one extra review per affected word, then the normal
+  // `getNextSchedulerPoolAfterAnswer` flow takes over.
+  const needsScheduleHeal =
+    (resolvedPool === 'recentReviewPool' || resolvedPool === 'masteredPool') &&
+    (typeof mergedStats.nextReviewAt !== 'number' || mergedStats.nextReviewAt <= 0)
+  const healedNextReviewAt = needsScheduleHeal ? now : mergedStats.nextReviewAt
+
   const nextStats: Word['stats'] = {
     ...mergedStats,
     schedulerVersion: SCHEDULER_VERSION,
-    schedulerPool: mergedStats.isFlagged ? 'flaggedPool' : nextPool,
+    schedulerPool: resolvedPool,
     consecutiveCorrect: typeof mergedStats.consecutiveCorrect === 'number' ? mergedStats.consecutiveCorrect : (mergedStats.correctStreak ?? 0),
     recentReviewStreak: typeof mergedStats.recentReviewStreak === 'number' ? mergedStats.recentReviewStreak : 0,
     lastPoolTransitionAt: typeof mergedStats.lastPoolTransitionAt === 'number' ? mergedStats.lastPoolTransitionAt : mergedStats.lastReviewedAt,
+    nextReviewAt: healedNextReviewAt,
   }
 
   const changed = JSON.stringify(word.stats) !== JSON.stringify(nextStats)
@@ -292,9 +308,25 @@ function bucketWords(words: Word[]): PoolBuckets {
   return buckets
 }
 
+// Phase 2 (BUG-4): `nextReviewAt <= 0` must NOT auto-classify a word as due.
+// A zero value means "not yet scheduled" (e.g. legacy data, freshly admitted
+// word that has not gone through `getNextSchedulerPoolAfterAnswer` yet). The
+// migration in `migrateWordForScheduler` heals stale `recentReview`/`mastered`
+// entries that lost their schedule.
 function isDueByTime(word: Word, now: number): boolean {
   const nextReviewAt = word.stats.nextReviewAt ?? 0
-  return nextReviewAt <= 0 || nextReviewAt <= now
+  return nextReviewAt > 0 && nextReviewAt <= now
+}
+
+// Mastered cards qualify for a round either when they are due (above) or
+// when they have been resting long enough to warrant a probing review.
+// This is the same "stale mastered" rule that `buildPriorityCandidates`
+// and `isWordReviewableByScheduler` already use; centralising it here lets
+// `isEligibleForPersistentActive` honour the same rule.
+function isStaleMastered(word: Word, now: number): boolean {
+  if ((word.stats.schedulerPool ?? 'newQueue') !== 'masteredPool') return false
+  const reviewedAt = word.stats.lastReviewedAt ?? 0
+  return reviewedAt > 0 && (now - reviewedAt) >= MASTERED_RANDOM_REVIEW_MIN_AGE_DAYS * DAY_MS
 }
 
 function pickFromPool(source: Word[], need: number, exclude: Set<string>, selected: Word[]): void {
@@ -328,7 +360,12 @@ function isEligibleForPersistentActive(word: Word, now: number): boolean {
   const pool = (word.stats.schedulerPool ?? 'newQueue') as SchedulerPool
   if (pool === 'learningPool' || pool === 'relearnPool' || pool === 'flaggedPool' || pool === 'newQueue') return true
   if (pool === 'recentReviewPool') return word.stats.needsNearReview || isDueByTime(word, now)
-  if (pool === 'masteredPool') return true
+  // Phase 2 (BUG-2): mastered cards are NOT always eligible. Before this
+  // change, every mastered word stayed in the persistent active pool
+  // forever — which let `buildPriorityCandidates` flood each round with
+  // 8–9 mastered cards. Now mastered words rotate out of the active pool
+  // unless they are actually due or have aged enough to deserve a probe.
+  if (pool === 'masteredPool') return isDueByTime(word, now) || isStaleMastered(word, now)
   return false
 }
 
@@ -351,14 +388,9 @@ function buildPriorityCandidates(words: Word[], mode: SchedulerMode, now: number
   )
   const dueRecent = shuffle(buckets.recentReviewPool.filter((word) => isDueByTime(word, now)))
   const dueMastered = shuffle(buckets.masteredPool.filter((word) => isDueByTime(word, now)))
-  const allMastered = shuffle(buckets.masteredPool)
 
   const masteredRandomCandidates = shuffle(
-    buckets.masteredPool.filter((word) => {
-      if (isDueByTime(word, now)) return false
-      const reviewedAt = word.stats.lastReviewedAt ?? 0
-      return reviewedAt > 0 && (now - reviewedAt) >= MASTERED_RANDOM_REVIEW_MIN_AGE_DAYS * DAY_MS
-    }),
+    buckets.masteredPool.filter((word) => isStaleMastered(word, now) && !isDueByTime(word, now)),
   )
 
   const weakCount = relearn.length + learning.length
@@ -383,8 +415,13 @@ function buildPriorityCandidates(words: Word[], mode: SchedulerMode, now: number
   pickFromPool(dueRecent, Math.min(totalCount, selected.length + recentQuota), used, selected)
   pickFromPool(dueMastered, Math.min(totalCount, selected.length + masteredDueQuota), used, selected)
   pickFromPool(masteredRandomCandidates, Math.min(totalCount, selected.length + masteredRandomQuota), used, selected)
-  // Keep enough review cards even when all mastered words are not due yet.
-  pickFromPool(allMastered, totalCount, used, selected)
+  // Phase 2 (BUG-2): the previous "pickFromPool(allMastered, totalCount, ...)"
+  // dump used to flood the priority list with every mastered word and was the
+  // single biggest reason 8–9 of every 10 quiz slots became old/mastered. The
+  // quota-controlled `dueMastered` + `masteredRandomCandidates` above are the
+  // only legitimate paths for mastered admission now. If a deck happens to be
+  // 100% mastered with nothing due, the round will simply be smaller — that
+  // is the spaced-repetition contract.
 
   // New words are admitted last; older imports first, random only within same createdAt timestamp.
   pickFromPool(sortNewQueueByCreatedAt(buckets.newQueue), totalCount, used, selected)
@@ -578,6 +615,36 @@ export function buildRoundScheduleFromPersistentPool(
 
   if (sampled.length < maxCount) {
     add(allCandidates, maxCount - sampled.length)
+  }
+
+  // Phase 2 (BUG-2): hard cap on mastered-pool words per round. The earlier
+  // fixes to `isEligibleForPersistentActive` and `buildPriorityCandidates`
+  // already remove the main "all-mastered dump" path, but the `nonWeakPool`
+  // and `allCandidates` fallbacks can still draw mastered cards when there
+  // are not enough weak/relearn/review words to fill the round. The cap
+  // below evicts excess mastered cards and refills from non-mastered
+  // priority candidates. For a 10-question round the cap is 1; for 15+ it
+  // is 2. If no non-mastered replacement exists the cap violation is left
+  // alone (rare: deck with mostly mastered + few alternatives).
+  if (sampled.length > 0) {
+    const isMasteredWord = (word: Word) =>
+      (word.stats.schedulerPool ?? 'newQueue') === 'masteredPool'
+    const masteredCap = Math.max(1, Math.floor(maxCount * 0.15))
+    let masteredInSample = sampled.filter(isMasteredWord).length
+    if (masteredInSample > masteredCap) {
+      const sampledIds = new Set(sampled.map((w) => w.id))
+      const replacements = allCandidates.filter((c) => !isMasteredWord(c) && !sampledIds.has(c.id))
+      let replacementIdx = 0
+      // Evict from the tail so the most-recent (lowest-priority) mastered
+      // entries leave first, keeping any mastered that earned its slot via
+      // the dueMastered / masteredRandom quotas at the head.
+      for (let i = sampled.length - 1; i >= 0 && masteredInSample > masteredCap; i--) {
+        if (!isMasteredWord(sampled[i])) continue
+        if (replacementIdx >= replacements.length) break
+        sampled[i] = replacements[replacementIdx++]
+        masteredInSample -= 1
+      }
+    }
   }
 
   const minNewPerRound = getMinNewPerRound(settings)
