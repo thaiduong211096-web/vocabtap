@@ -31,6 +31,11 @@ node_modules/
 *.mp3
 dictionary.json
 dictionary_import_*.json
+Test Runs/
+Test Logs/
+*.diagnostic-bundle.json
+*.real-test-bundle.json
+*.storage-snapshot.json
 
 # Temp / backup
 *_temp.*

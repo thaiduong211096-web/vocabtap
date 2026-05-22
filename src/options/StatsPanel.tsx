@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Settings, Word } from '../shared/types'
 import type { AppLang } from '../shared/i18n'
 import { getT } from '../shared/locales'
+import { downloadDiagnosticBundle } from '../shared/diagnosticBundle'
 import { downloadIntegrityLog, isSchedulerTelemetryDevBuild } from '../shared/integrityLog'
 import DailyStatsPanel from './DailyStatsPanel'
 import LibraryStatsPanel from './LibraryStatsPanel'
@@ -191,6 +192,7 @@ export default function StatsPanel({ lang, words, settings, onEdit }: Props) {
   // runtime so memo deps are intentionally empty.
   const showIntegrityLogExport = useMemo(() => isSchedulerTelemetryDevBuild(), [])
   const [exportStatus, setExportStatus] = useState<string | null>(null)
+  const [bundleExportStatus, setBundleExportStatus] = useState<string | null>(null)
   const handleExportIntegrityLog = async () => {
     setExportStatus('…')
     const result = await downloadIntegrityLog()
@@ -202,6 +204,16 @@ export default function StatsPanel({ lang, words, settings, onEdit }: Props) {
       setExportStatus('error')
     }
     setTimeout(() => setExportStatus(null), 4000)
+  }
+  const handleExportDiagnosticBundle = async () => {
+    setBundleExportStatus('…')
+    const result = await downloadDiagnosticBundle(words, settings, date)
+    if (result.ok) {
+      setBundleExportStatus(`exported ${result.wordCount}`)
+    } else {
+      setBundleExportStatus('error')
+    }
+    setTimeout(() => setBundleExportStatus(null), 4000)
   }
 
   // Compute period nav data for activity bar
@@ -295,20 +307,36 @@ export default function StatsPanel({ lang, words, settings, onEdit }: Props) {
             </>
           )}
           {showIntegrityLogExport && (
-            <button
-              type="button"
-              onClick={handleExportIntegrityLog}
-              title="Phase 0 telemetry · DEV build only"
-              style={{
-                ...barInputStyle,
-                padding: '0 10px',
-                cursor: 'pointer',
-                color: 'var(--text-muted)',
-                fontWeight: 700,
-              }}
-            >
-              {exportStatus ? `log: ${exportStatus}` : 'Export V2 log'}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleExportIntegrityLog}
+                title="Phase 0 telemetry · DEV build only"
+                style={{
+                  ...barInputStyle,
+                  padding: '0 10px',
+                  cursor: 'pointer',
+                  color: 'var(--text-muted)',
+                  fontWeight: 700,
+                }}
+              >
+                {exportStatus ? `log: ${exportStatus}` : 'Export V2 log'}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportDiagnosticBundle}
+                title="DEV build only · Exports scheduler diagnostics for real-world analysis"
+                style={{
+                  ...barInputStyle,
+                  padding: '0 10px',
+                  cursor: 'pointer',
+                  color: 'var(--text-muted)',
+                  fontWeight: 700,
+                }}
+              >
+                {bundleExportStatus ? `bundle: ${bundleExportStatus}` : 'Export Diagnostic Bundle'}
+              </button>
+            </>
           )}
         </div>
       </div>
