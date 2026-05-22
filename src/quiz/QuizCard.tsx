@@ -763,7 +763,12 @@ export default function QuizCard() {
   // JSON serialization + IPC broadcast + double re-render per question.
   //
   // We now:
-  //   1. Coalesce writes through scheduleWordsWrite (debounce 600ms).
+  //   1. Persist the answered word's progress patch atomically per-answer
+  //      via flushWordsWriteNow() in the advance() commit block (Phase 1
+  //      fix for BUG-1). The 350 ms patch debounce + 45 s merge timers in
+  //      scheduleWordsWrite are kept as a safety net for non-answer paths
+  //      (e.g. toggleFlagForCurrentWord) and as a fallback if the per-answer
+  //      await ever fails.
   //   2. Stamp selfWroteWordsAtRef right before writing so our own
   //      storage.onChanged handler can skip self-echoes.
   //   3. Flush on session-done transition and on beforeunload to avoid losing
@@ -1267,7 +1272,7 @@ export default function QuizCard() {
     }
   }, [flushWordsWriteNow])
 
-  const advance = useCallback(() => {
+  const advance = useCallback(async () => {
     if (advancingRef.current) return
     advancingRef.current = true
     try {
@@ -1320,31 +1325,58 @@ export default function QuizCard() {
             recordedAt: Date.now(),
           } satisfies Omit<IntegrityAnswerLogEntry, 'warnings'>
           appendIntegrityLog({ ...integrityDraft, warnings: detectIntegrityWarnings(integrityDraft) })
-          // Debounced — actual chrome.storage.local.set happens after 600ms,
-          // coalescing rapid-fire answers into a single write.
+          // Phase 1 — atomic persistence (BUG-1 fix).
+          //
+          // applySingleWordUpdate stages the updated word into
+          // pendingWordProgressByIdRef and schedules debounced writers
+          // (350 ms patch + 45 s merge). Before Phase 1, closing the popup
+          // inside the 350 ms window threw the answer away — the user
+          // would see "0/0/0/X.Xs" rows in the Daily UI because the daily
+          // attempt was recorded but the lifetime patch was never written
+          // to chrome.storage.local.
+          //
+          // We now drain the pending map synchronously via
+          // flushWordsWriteNow() and only then record the daily attempt.
+          // Lifetime is written first so a crash between the two awaits
+          // leaves stats slightly under-counted on the daily side rather
+          // than producing the (much more confusing) BUG-1 phantom row.
+          //
+          // The 45 s safety-net merge timer is re-armed by the next
+          // applySingleWordUpdate call (next answer) or by the
+          // session-done flushWordsWriteNow() below.
           applySingleWordUpdate(updated, nextIndex >= session.length)
           sendWordProgressSyncMessage({ type: 'UPDATE_WORD_PROGRESS', wordId: updated.id, stats: updated.stats })
+          try {
+            await flushWordsWriteNow()
+          } catch (error) {
+            console.error('[QuizCard] Failed to persist progress patch atomically', error)
+          }
           // Per-day analytics: store one row per attempt so the stats panel
-          // can break activity down by calendar day. Fire-and-forget; a
-          // storage failure here must never block quiz progression.
+          // can break activity down by calendar day. Awaited so the next
+          // question is not shown until both the lifetime patch and the
+          // daily entry are durably stored.
           const originalStats = hydrateWordStats(word)
           const wasUnseen = ((originalStats.correctCount ?? 0) + (originalStats.wrongCount ?? 0)) === 0
           const wasNewQueue = (originalStats.schedulerPool ?? 'newQueue') === 'newQueue'
           const wasLearned = getWordLearnCount(word, settings.masteryStreakRequired || 3) > 0
           const isLearnedNow = getWordLearnCount(updated, settings.masteryStreakRequired || 3) > 0
-          void recordDailyAttempt({
-            wordId: updated.id,
-            word: updated.word,
-            reading: updated.reading,
-            definition: updated.definition,
-            deckId: updated.deckId,
-            group: updated.tags?.group,
-            jlpt: updated.tags?.jlpt,
-            correct,
-            responseTimeMs,
-            wasNewWord: wasUnseen || wasNewQueue,
-            becameLearned: !wasLearned && isLearnedNow,
-          }).catch(() => {})
+          try {
+            await recordDailyAttempt({
+              wordId: updated.id,
+              word: updated.word,
+              reading: updated.reading,
+              definition: updated.definition,
+              deckId: updated.deckId,
+              group: updated.tags?.group,
+              jlpt: updated.tags?.jlpt,
+              correct,
+              responseTimeMs,
+              wasNewWord: wasUnseen || wasNewQueue,
+              becameLearned: !wasLearned && isLearnedNow,
+            })
+          } catch (error) {
+            console.error('[QuizCard] Failed to record daily attempt', error)
+          }
         } catch (error) {
           console.error('[QuizCard] Failed to apply review outcome', error)
         } finally {
@@ -1352,10 +1384,13 @@ export default function QuizCard() {
         }
       }
       if (nextIndex >= session.length) {
-        // Final question answered — flush any pending debounced write so the
-        // 'done' phase reads fresh data from storage (see phase==='done'
-        // useEffect below).
-        flushWordsWriteNow()
+        // Final question answered — the per-answer flushWordsWriteNow()
+        // above has already drained the pending map for the last answer,
+        // so this is a defensive no-op for the answered-question path.
+        // Still required for the rare branch where no answer was pending
+        // (e.g. session ended without a final commit). Awaited so the
+        // 'done' phase reads fresh data from storage.
+        await flushWordsWriteNow()
         setPhase('done')
         return
       }
