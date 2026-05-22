@@ -1987,21 +1987,10 @@ export default function QuizCard() {
         : undefined}
       role={phase === 'revealed' ? 'button' : undefined}
       tabIndex={phase === 'revealed' ? 0 : undefined}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100vw',
-        minWidth: 300,
-        minHeight: 340,
-        height: '100vh',
-        boxSizing: 'border-box',
-        padding: '10px 12px 8px',
-        gap: 6,
-        overflow: 'hidden',
-      }}
+      className="quiz-shell"
     >
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, gap: '0.4rem' }}>
+      <div className="quiz-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
           <div style={{ position: 'relative', height: 7, borderRadius: 999, background: isLightTheme ? 'rgba(100,116,139,0.18)' : 'rgba(148,163,184,0.16)', overflow: 'hidden', flex: 1, minWidth: 54 }}>
             <div
@@ -2077,10 +2066,11 @@ export default function QuizCard() {
             </div>
           )}
         </div>
+      </div>
 
-        {/* Tags - hidden by CSS on very small quiz windows to preserve space for the question text */}
-        {(word.tags?.jlpt || word.tags?.partOfSpeech || word.stats.schedulerPool || item.learningLabel) && (
-          <div className="quiz-tags" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'center' }}>
+      {/* Tags - hidden by CSS on very small quiz windows to preserve space for the question text */}
+      {(word.tags?.jlpt || word.tags?.partOfSpeech || word.stats.schedulerPool || item.learningLabel) && (
+        <div className="quiz-tags">
             {item.learningLabel && (
               <span className="tag" style={{ background: 'rgba(34,197,94,0.14)', color: isLightTheme ? '#166534' : '#86efac', borderColor: 'rgba(34,197,94,0.45)' }}>
                 {item.learningLabel}
@@ -2114,25 +2104,18 @@ export default function QuizCard() {
                 </span>
               )
             })()}
-          </div>
-        )}
-
-      </div>
+        </div>
+      )}
 
       {/* Answer area */}
-      <div style={{ flex: '0 0 auto', minHeight: 0, width: '100%', maxWidth: 760, alignSelf: 'center', display: 'flex', flexDirection: 'column', gap: 6, overflow: 'hidden' }}>
+      <div className="answer-region">
         {hiddenV2Diagnostics && (
           <div
+            className="diagnostic-summary"
             style={{
-              flex: '0 0 auto',
-              padding: '4px 8px',
-              borderRadius: 8,
               border: hiddenV2Diagnostics.fallbackReason ? '1px solid rgba(248,113,113,0.55)' : '1px solid rgba(56,189,248,0.45)',
               background: hiddenV2Diagnostics.fallbackReason ? 'rgba(127,29,29,0.22)' : 'rgba(8,47,73,0.28)',
               color: resolveTheme(settings.theme) === 'light' ? '#0f172a' : '#e0f2fe',
-              fontSize: '0.66rem',
-              lineHeight: 1.25,
-              overflow: 'hidden',
             }}
           >
             <button
@@ -2183,17 +2166,19 @@ export default function QuizCard() {
             )}
           </div>
         )}
-        <LiveTimerBar
-          startedAt={questionTimerStartedAt}
-          running={questionTimerRunning}
-          lockedElapsedMs={lockedAnswerElapsedMs}
-          speedThresholds={speedThresholds}
-          isLightTheme={isLightTheme}
-          isWaiting={isWaitingForFirstInteraction}
-          labels={timerLabels}
-        />
+        <div className="quiz-timer-strip">
+          <LiveTimerBar
+            startedAt={questionTimerStartedAt}
+            running={questionTimerRunning}
+            lockedElapsedMs={lockedAnswerElapsedMs}
+            speedThresholds={speedThresholds}
+            isLightTheme={isLightTheme}
+            isWaiting={isWaitingForFirstInteraction}
+            labels={timerLabels}
+          />
+        </div>
         {isMultipleChoice ? (
-          <div className={isSingleCol ? 'choices-single' : 'choices'} style={{ flex: '0 0 auto', minHeight: 0 }}>
+          <div className={isSingleCol ? 'choices-single' : 'choices'}>
             {item.choices.map((choice, i) => {
               const isC = choice === correctAnswer
               const isW = phase === 'revealed' && choice === selectedChoice && !isC

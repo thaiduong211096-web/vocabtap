@@ -52,30 +52,82 @@ body {
 
 .text-muted { color: var(--text-muted); }
 
+/* ---- Strict quiz layout contract ---- */
+.quiz-shell {
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 32px);
+  max-width: 720px;
+  min-width: 0;
+  min-height: 340px;
+  height: 100vh;
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: 10px 0 8px;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.quiz-header {
+  flex: 0 0 auto;
+  min-height: 36px;
+  max-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  overflow: hidden;
+}
+
+.answer-region {
+  flex: 0 0 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: visible;
+}
+
+.diagnostic-summary {
+  flex: 0 0 auto;
+  min-height: 22px;
+  max-height: 28px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 0.66rem;
+  line-height: 1.25;
+  overflow: hidden;
+}
+
+.diagnostic-summary:has([aria-expanded="true"]) {
+  max-height: none;
+}
+
 /* ---- Choice grid ---- */
 .choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 0.45rem;
-  width: min(100%, 760px);
-  height: clamp(180px, 42vh, 320px);
-  margin: 0 auto;
-  /* Equal-row layout: rows must not stretch with content, otherwise a single
-   * long answer makes every row taller and the popup re-flows on each
-   * question. The grid is deliberately height-bounded so enlarged popup
-   * windows do not turn answers into the main flexible region. */
+  grid-template-rows: repeat(2, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: 720px;
+  height: clamp(220px, 34vh, 280px);
+  overflow: hidden;
   align-items: stretch;
   min-width: 0;
+  min-height: 0;
 }
 /* Single-column layout for last-resort tall/narrow emergency fallback */
 .choices-single {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  width: min(100%, 760px);
-  height: clamp(180px, 42vh, 320px);
-  margin: 0 auto;
+  gap: 10px;
+  width: 100%;
+  max-width: 720px;
+  height: clamp(220px, 34vh, 280px);
+  overflow: hidden;
   min-width: 0;
   min-height: 0;
 }
@@ -92,9 +144,9 @@ body {
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  padding: clamp(0.45rem, 1.4vmin, 0.7rem) clamp(0.55rem, 1.5vmin, 0.75rem);
+  align-items: center;
+  justify-content: flex-start;
+  padding: 14px 16px;
   gap: 0.12rem;
   transition: border-color 0.15s, background 0.15s, opacity 0.2s;
   text-align: left;
@@ -131,9 +183,9 @@ body {
 .choice-num-wrong   { background: rgba(239,68,68,0.15)  !important; color: var(--wrong)   !important; }
 
 .choice-text {
-  font-size: clamp(0.82rem, 2.35vmin, 1.08rem); font-weight: 600; color: var(--text);
-  font-family: 'Noto Sans JP', sans-serif; line-height: 1.16;
-  word-break: break-word;
+  font-size: clamp(14px, 1.8vw, 20px); font-weight: 600; color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif; line-height: 1.2;
+  word-break: normal;
   overflow-wrap: anywhere;
   /* Cap visible choice text at 3 lines so a very long entry never pushes the
    * neighbouring choices/grid taller, which used to make the popup layout
@@ -166,39 +218,37 @@ body {
 /* ---- Question ---- */
 .question-region {
   flex: 0 0 auto;
+  height: clamp(120px, 22vh, 150px);
   min-height: 0;
-  width: min(100%, 760px);
-  margin: 0 auto;
+  width: 100%;
+  max-width: 720px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: flex-start;
-  gap: 8px;
+  justify-content: center;
+  gap: 0;
   overflow: hidden;
 }
 
 .question-scroll-area {
   flex: 0 0 auto;
+  height: 100%;
   min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 4px;
   overflow: hidden;
-  /* Keep the prompt compact so the answer grid receives the remaining space. */
-  padding-top: clamp(0.25rem, 1vmin, 0.65rem);
+  padding-top: 0;
 }
 
 .question-text {
-  /* Scale the prompt with popup width while capping it before it can create a
-   * tall question block. The answer grid is bounded separately, so the kanji
-   * remains visually prominent when users enlarge the popup. */
-  font-size: clamp(36px, 7vw, 72px);
+  font-size: clamp(36px, 7vw, 64px);
   font-weight: 700;
   text-align: center;
-  line-height: 1.15;
+  line-height: 1.05;
   word-break: break-word;
   overflow-wrap: anywhere;
   color: var(--text);
@@ -208,14 +258,6 @@ body {
   max-height: 2.6em;
   overflow: hidden;
   padding: 0 0.25rem;
-}
-
-/* Large quiz windows have more reading space, but the main prompt still uses a
- * hard cap so the question block stays compact and content-based. */
-@media (min-width: 900px) and (min-height: 650px) {
-  .question-text {
-    font-size: clamp(42px, 7vw, 72px);
-  }
 }
 
 .reading {
@@ -235,10 +277,27 @@ body {
 }
 /* ---- Tags ---- */
 .quiz-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 2px;
   max-width: 100%;
   flex: 0 0 auto;
   min-width: 0;
   overflow: hidden;
+}
+
+.quiz-timer-strip {
+  flex: 0 0 auto;
+  height: clamp(32px, 6vh, 40px);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.quiz-timer-strip > div {
+  margin-bottom: 0 !important;
+  padding: 0.25rem 0.1rem 0.1rem !important;
 }
 
 .tag {
