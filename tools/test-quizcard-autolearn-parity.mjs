@@ -24,7 +24,7 @@ const quizCardPath = path.join(root, 'src', 'quiz', 'QuizCard.tsx')
 const source = fs.readFileSync(quizCardPath, 'utf8')
 
 // Locate applyReviewOutcome and slice its body for targeted assertions.
-const fnMatch = source.match(/function applyReviewOutcome\([\s\S]*?\n\}\n/)
+const fnMatch = source.match(/function applyReviewOutcome\([\s\S]*?\r?\n\}\r?\n/)
 assert.ok(fnMatch, 'applyReviewOutcome function not found in QuizCard.tsx')
 const body = fnMatch[0]
 

@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VocabTap Quiz Layout Mock</title>
+  <style>
+    :root {
+      --popup-width: 640px;
+      --popup-height: 720px;
+      --question-font: clamp(38px, 7vw, 68px);
+      --question-block-height: clamp(128px, 22vh, 156px);
+      --answer-grid-height: clamp(236px, 34vh, 296px);
+      --card-font: clamp(15px, 1.9vw, 20px);
+      --card-gap: 12px;
+
+      --bg-page: #0f172a;
+      --bg-popup: #111827;
+      --bg-panel: #172033;
+      --bg-card: #1f2937;
+      --bg-card-hover: #263449;
+      --border: #334155;
+      --border-soft: rgba(148, 163, 184, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+      --radius-popup: 22px;
+      --radius-card: 18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.16), transparent 34rem),
+        radial-gradient(circle at bottom right, rgba(34, 197, 94, 0.12), transparent 30rem),
+        var(--bg-page);
+      display: grid;
+      grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+      gap: 24px;
+      padding: 24px;
+    }
+
+    .controls {
+      align-self: start;
+      position: sticky;
+      top: 24px;
+      display: grid;
+      gap: 14px;
+      padding: 18px;
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.72);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .controls h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    .controls p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .button-row {
+      display: grid;
+      gap: 8px;
+    }
+
+    button.control-btn {
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--text);
+      background: #1e293b;
+      cursor: pointer;
+      font-weight: 700;
+      text-align: left;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+
+    button.control-btn:hover,
+    button.control-btn.active {
+      transform: translateY(-1px);
+      border-color: rgba(56, 189, 248, 0.8);
+      background: #223247;
+    }
+
+    .variables {
+      display: grid;
+      gap: 8px;
+      padding-top: 4px;
+      color: var(--muted);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .stage {
+      min-width: 0;
+      display: grid;
+      place-items: center;
+      padding: 8px;
+    }
+
+    .popup-frame {
+      width: var(--popup-width);
+      height: var(--popup-height);
+      max-width: min(100%, 920px);
+      max-height: calc(100vh - 48px);
+      border-radius: var(--radius-popup);
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.98), rgba(15, 23, 42, 0.98));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+    }
+
+    .quiz-shell {
+      width: calc(100% - 32px);
+      max-width: 720px;
+      height: 100%;
+      min-width: 0;
+      margin-inline: auto;
+      padding: 14px 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .header-row {
+      flex: 0 0 auto;
+      min-height: 38px;
+      max-height: 44px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .progress-wrap {
+      min-width: 0;
+      display: grid;
+      gap: 6px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    .progress-track,
+    .timer-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 42%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), #22c55e);
+    }
+
+    .header-pill {
+      white-space: nowrap;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(8, 47, 73, 0.42);
+      color: #bae6fd;
+      border-radius: 999px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .question-region {
+      flex: 0 0 auto;
+      height: var(--question-block-height);
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.62), rgba(15, 23, 42, 0.3));
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .question-text {
+      width: 100%;
+      padding: 0 14px;
+      color: var(--text);
+      font-family: "Noto Sans JP", "Yu Gothic UI", "Hiragino Sans", "Segoe UI", sans-serif;
+      font-size: var(--question-font);
+      font-weight: 850;
+      line-height: 1.05;
+      text-align: center;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
+
+    .badge-row {
+      flex: 0 0 auto;
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      overflow: hidden;
+    }
+
+    .badge {
+      max-width: 100%;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .badge.good {
+      border-color: rgba(34, 197, 94, 0.42);
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+    }
+
+    .diagnostic-line {
+      flex: 0 0 auto;
+      min-height: 24px;
+      max-height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      border-radius: 10px;
+      background: rgba(8, 47, 73, 0.3);
+      color: #e0f2fe;
+      padding: 4px 9px;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .diagnostic-line span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .diagnostic-line strong {
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    .timer-strip {
+      flex: 0 0 auto;
+      height: 38px;
+      display: grid;
+      align-content: center;
+      gap: 6px;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .timer-meta {
+      display: flex;
+      justify-content: space-between;
+      line-height: 1;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 67%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--good), var(--warn));
+    }
+
+    .answer-grid {
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 720px;
+      height: var(--answer-grid-height);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, 1fr);
+      gap: var(--card-gap);
+      overflow: hidden;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .answer-card {
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      background: var(--bg-card);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 15px 17px;
+      overflow: hidden;
+      text-align: left;
+    }
+
+    .answer-card:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(56, 189, 248, 0.48);
+    }
+
+    .answer-index {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .answer-text {
+      min-width: 0;
+      color: var(--text);
+      font-size: var(--card-font);
+      font-weight: 750;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    body.small {
+      --popup-width: 360px;
+      --popup-height: 520px;
+      --question-font: clamp(32px, 10vw, 46px);
+      --question-block-height: 124px;
+      --answer-grid-height: 224px;
+      --card-font: 14px;
+      --card-gap: 10px;
+    }
+
+    body.normal {
+      --popup-width: 640px;
+      --popup-height: 720px;
+      --question-font: clamp(38px, 7vw, 68px);
+      --question-block-height: 150px;
+      --answer-grid-height: 280px;
+      --card-font: clamp(15px, 1.9vw, 20px);
+      --card-gap: 12px;
+    }
+
+    body.large {
+      --popup-width: 820px;
+      --popup-height: 780px;
+      --question-font: clamp(46px, 6vw, 76px);
+      --question-block-height: 158px;
+      --answer-grid-height: 296px;
+      --card-font: 20px;
+      --card-gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+      }
+
+      .button-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 12px;
+      }
+
+      .quiz-shell {
+        width: calc(100% - 20px);
+        gap: 8px;
+      }
+
+      .header-pill {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body class="normal">
+  <aside class="controls" aria-label="Layout controls">
+    <h1>Quiz layout mock</h1>
+    <p>Standalone visual prototype. Edit the CSS variables at the top of this file to tune the popup before touching app code.</p>
+    <div class="button-row">
+      <button class="control-btn" type="button" data-size="small">Small</button>
+      <button class="control-btn active" type="button" data-size="normal">Normal</button>
+      <button class="control-btn" type="button" data-size="large">Large</button>
+      <button class="control-btn" type="button" data-long>Very Long Answers</button>
+    </div>
+    <div class="variables" aria-label="Editable CSS variables">
+      <div>--popup-width</div>
+      <div>--popup-height</div>
+      <div>--question-font</div>
+      <div>--question-block-height</div>
+      <div>--answer-grid-height</div>
+      <div>--card-font</div>
+      <div>--card-gap</div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <section class="popup-frame" aria-label="VocabTap quiz popup preview">
+      <div class="quiz-shell">
+        <header class="header-row">
+          <div class="progress-wrap">
+            <div class="progress-meta">
+              <span>Question 7 / 16</span>
+              <span>42%</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill"></div>
+            </div>
+          </div>
+          <div class="header-pill">Review · JP → VI</div>
+        </header>
+
+        <section class="question-region" aria-label="Question text area">
+          <div class="question-text">継続</div>
+        </section>
+
+        <div class="badge-row" aria-label="Badges">
+          <span class="badge good">Learning</span>
+          <span class="badge">JLPT N3</span>
+          <span class="badge">Verb</span>
+          <span class="badge">Due now</span>
+        </div>
+
+        <div class="diagnostic-line" aria-label="Collapsed diagnostic line">
+          <span>DEV diagnostics: V2 dry-run completed, legacy answer path active</span>
+          <strong>collapsed</strong>
+        </div>
+
+        <div class="timer-strip" aria-label="Timer progress strip">
+          <div class="timer-meta">
+            <span>Response time</span>
+            <span>2.8s</span>
+          </div>
+          <div class="timer-track" aria-hidden="true">
+            <div class="timer-fill"></div>
+          </div>
+        </div>
+
+        <section class="answer-grid" aria-label="2 by 2 answer grid">
+          <button class="answer-card" type="button">
+            <span class="answer-index">A</span>
+            <span class="answer-text">to continue; continuation; keep going without stopping</span>
+          </button>
+          <button class="answer-card" type="button">
+            <span class="answer-index">B</span>
+            <span class="answer-text">sự tiếp tục; tiếp diễn; duy trì trạng thái trong một khoảng thời gian</span>
+          </button>
+          <button class="answer-card" type="button">
+            <span class="answer-index">C</span>
+            <span class="answer-text">to interrupt suddenly and change direction after a short pause</span>
+          </button>
+          <button class="answer-card" type="button">
+            <span class="answer-index">D</span>
+            <span class="answer-text">a short written note used to remind someone about a future task</span>
+          </button>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const normalAnswers = [
+      'to continue; continuation; keep going without stopping',
+      'sự tiếp tục; tiếp diễn; duy trì trạng thái trong một khoảng thời gian',
+      'to interrupt suddenly and change direction after a short pause',
+      'a short written note used to remind someone about a future task'
+    ];
+
+    const longAnswers = [
+      'to continue doing something for a long period of time without interruption, even when the situation becomes difficult or repetitive',
+      'sự tiếp tục, tiếp diễn, duy trì đều đặn một hành động hoặc trạng thái trong thời gian dài mà không bị gián đoạn',
+      'a deliberately exaggerated distractor answer that contains many clauses, extra explanatory words, and enough length to test whether the card grows taller than the others',
+      'another very long answer sample with Vietnamese and English mixed together to confirm that clamping stays stable and the 2x2 grid remains equal-sized'
+    ];
+
+    const body = document.body;
+    const buttons = Array.from(document.querySelectorAll('.control-btn'));
+    const answerTextNodes = Array.from(document.querySelectorAll('.answer-text'));
+    let usingLongAnswers = false;
+
+    function setActiveSize(size) {
+      body.classList.remove('small', 'normal', 'large');
+      body.classList.add(size);
+      buttons.forEach((button) => {
+        if (button.dataset.size) {
+          button.classList.toggle('active', button.dataset.size === size);
+        }
+      });
+    }
+
+    function setAnswers(longMode) {
+      usingLongAnswers = longMode;
+      const source = usingLongAnswers ? longAnswers : normalAnswers;
+      answerTextNodes.forEach((node, index) => {
+        node.textContent = source[index];
+        node.title = source[index];
+      });
+      const button = document.querySelector('[data-long]');
+      if (button) button.classList.toggle('active', usingLongAnswers);
+    }
+
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        if (button.dataset.size) setActiveSize(button.dataset.size);
+        if (button.hasAttribute('data-long')) setAnswers(!usingLongAnswers);
+      });
+    });
+  </script>
+</body>
+</html>

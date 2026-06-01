@@ -10,9 +10,9 @@ export function analyzeDiagnosticBundle(bundle) {
   const summary = integrityLog?.summary ?? {}
   const warningCount = Number(computed.integrityWarningCount ?? summary.integrityWarnings?.length ?? 0)
   const ghostReviewCount = Number(computed.ghostReviewCount ?? summary.ghostReviews?.length ?? 0)
-  const v1V2DivergenceCount = Number(computed.v1V2DivergenceCount ?? summary.v1V2Divergence?.length ?? 0)
+  const schedulerDivergenceCount = Number(computed.schedulerDivergenceCount ?? computed.v1V2DivergenceCount ?? summary.schedulerDivergence?.length ?? summary.v1V2Divergence?.length ?? 0)
   const wrongHiddenAsCorrectCount = Number(computed.wrongHiddenAsCorrectCount ?? summary.wrongHiddenAsCorrect?.length ?? 0)
-  const dryRunPatchNotAppliedCount = Number(computed.dryRunPatchNotAppliedCount ?? summary.dryRunPatchNotApplied?.length ?? 0)
+  const schedulerPatchNotAppliedCount = Number(computed.schedulerPatchNotAppliedCount ?? computed.dryRunPatchNotAppliedCount ?? summary.schedulerPatchNotApplied?.length ?? summary.dryRunPatchNotApplied?.length ?? 0)
   const attemptInvariantFailures = Array.isArray(computed.attemptInvariantFailures) ? computed.attemptInvariantFailures : []
   const suspiciousWords = Array.isArray(computed.suspiciousRepeatedWords) ? computed.suspiciousRepeatedWords : []
   const poolCounts = computed.poolCounts && typeof computed.poolCounts === 'object' ? computed.poolCounts : {}
@@ -21,9 +21,9 @@ export function analyzeDiagnosticBundle(bundle) {
   const newCountMismatch = moiBadgeCount != null && dailySummaryCount != null && moiBadgeCount !== dailySummaryCount
   const failCount = warningCount
     + ghostReviewCount
-    + v1V2DivergenceCount
+    + schedulerDivergenceCount
     + wrongHiddenAsCorrectCount
-    + dryRunPatchNotAppliedCount
+    + schedulerPatchNotAppliedCount
     + attemptInvariantFailures.length
     + (newCountMismatch ? 1 : 0)
 
@@ -32,9 +32,9 @@ export function analyzeDiagnosticBundle(bundle) {
     exportedAt: bundle?.exportedAtIso ?? bundle?.exportedAt,
     warningCount,
     ghostReviewCount,
-    v1V2DivergenceCount,
+    schedulerDivergenceCount,
     wrongHiddenAsCorrectCount,
-    dryRunPatchNotAppliedCount,
+    schedulerPatchNotAppliedCount,
     poolCounts,
     moiBadgeCount,
     dailySummaryCount,
@@ -50,9 +50,9 @@ export function formatDiagnosticAnalysis(result) {
   lines.push(`exportedAt: ${result.exportedAt ?? 'unknown'}`)
   lines.push(`total integrity warnings: ${result.warningCount}`)
   lines.push(`ghost reviews: ${result.ghostReviewCount}`)
-  lines.push(`V1/V2 divergence: ${result.v1V2DivergenceCount}`)
+  lines.push(`scheduler divergence: ${result.schedulerDivergenceCount}`)
   lines.push(`wrongHiddenAsCorrect: ${result.wrongHiddenAsCorrectCount}`)
-  lines.push(`dryRunPatchNotApplied: ${result.dryRunPatchNotAppliedCount}`)
+  lines.push(`schedulerPatchNotApplied: ${result.schedulerPatchNotAppliedCount}`)
   lines.push('pool counts:')
   const poolEntries = Object.entries(result.poolCounts)
   if (poolEntries.length === 0) lines.push('  none')

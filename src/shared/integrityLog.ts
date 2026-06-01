@@ -1,17 +1,13 @@
-// Phase 0 telemetry helper.
+﻿// Scheduler support telemetry helper.
 //
-// QuizCard already writes a rolling answer-by-answer audit trail into
-// chrome.storage.local under INTERNAL_V2_INTEGRITY_LOG_KEY (see
-// QuizCard.tsx → appendIntegrityLog). This module exposes a typed reader
-// plus a small "download as JSON" helper so a dev build can surface the
-// log through the Options UI without changing the writer.
-//
-// Pure observability. No scheduler / persistence / sync behaviour is
-// affected by anything in this file.
+// QuizCard writes a rolling answer-by-answer audit trail into
+// chrome.storage.local. This module exposes a typed reader plus a small
+// "download as JSON" helper for support diagnostics. Pure observability:
+// no scheduler / persistence / sync behaviour is affected by this file.
 
 import type { IntegrityAnswerLogEntry, IntegrityLogSummary } from '../core/quiz/diagnostics/integrity'
 
-export const INTERNAL_V2_INTEGRITY_LOG_KEY = '__vocabtapInternalV2IntegrityLog'
+export const SCHEDULER_INTEGRITY_LOG_KEY = '__vocabtapSchedulerIntegrityLog'
 
 export interface IntegrityLogStored {
   updatedAt: number
@@ -20,8 +16,8 @@ export interface IntegrityLogStored {
 }
 
 export async function getIntegrityLog(): Promise<IntegrityLogStored | null> {
-  const result = await chrome.storage.local.get(INTERNAL_V2_INTEGRITY_LOG_KEY)
-  const raw = result[INTERNAL_V2_INTEGRITY_LOG_KEY]
+  const result = await chrome.storage.local.get(SCHEDULER_INTEGRITY_LOG_KEY)
+  const raw = result[SCHEDULER_INTEGRITY_LOG_KEY]
   if (!raw || typeof raw !== 'object') return null
   const candidate = raw as Partial<IntegrityLogStored>
   if (!Array.isArray(candidate.entries)) return null
@@ -32,13 +28,10 @@ export async function getIntegrityLog(): Promise<IntegrityLogStored | null> {
   }
 }
 
-// Match the same dev-build heuristic QuizCard already uses when deciding
-// whether to auto-enable the hidden V2 diagnostics. The DEV vite build
-// renames the extension to "VocabTap DEV — Internal V2".
 export function isSchedulerTelemetryDevBuild(): boolean {
   try {
     const manifestName = chrome.runtime.getManifest?.().name ?? ''
-    return /\bDEV\b|Internal V2/i.test(manifestName)
+    return /\bDEV\b|debug|diagnostic/i.test(manifestName)
   } catch {
     return false
   }

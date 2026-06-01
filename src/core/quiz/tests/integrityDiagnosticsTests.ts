@@ -119,16 +119,16 @@ test('repeated served word must generate expected progress event', () => {
   assert(detectIntegrityWarnings(draft).some((warning) => warning.includes('ghost review')))
 })
 
-test('dry-run clearly marks patch as not applied', () => {
+test('scheduler diagnostics clearly mark patch as not applied', () => {
   const draft = makeEntry({
     generatedCompatibilityPatch: { attempts: 1, correctCount: 1, wrongCount: 0 },
     patchApplied: false,
     afterV1Stats: { attempts: 0, correctCount: 0, wrongCount: 0 },
   })
-  assert(detectIntegrityWarnings(draft).some((warning) => warning.includes('dry-run')))
+  assert(detectIntegrityWarnings(draft).some((warning) => warning.includes('patch generated but not applied')))
 })
 
-test('hidden diagnostics must not confuse dry-run simulated progress with persisted V1 stats', () => {
+test('scheduler diagnostics must not confuse simulated progress with persisted stats', () => {
   const entry = makeEntry({
     beforeV2Progress: makeProgress('w1', 'relearning', { attempts: 0, correctCount: 0, wrongCount: 0 }),
     afterV2Progress: makeProgress('w1', 'stable', { attempts: 1, correctCount: 1, wrongCount: 0 }),
@@ -138,6 +138,6 @@ test('hidden diagnostics must not confuse dry-run simulated progress with persis
   })
   const warnings = detectIntegrityWarnings(entry)
   const summary = buildIntegrityLogSummary([{ ...entry, warnings }])
-  assert(summary.dryRunPatchNotApplied.length > 0)
-  assert(summary.v1V2Divergence.length > 0)
+  assert(summary.schedulerPatchNotApplied.length > 0)
+  assert(summary.schedulerDivergence.length > 0)
 })

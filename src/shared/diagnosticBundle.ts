@@ -69,9 +69,9 @@ export interface DiagnosticBundle {
   computed: {
     integrityWarningCount: number
     ghostReviewCount: number
-    v1V2DivergenceCount: number
+    schedulerDivergenceCount: number
     wrongHiddenAsCorrectCount: number
-    dryRunPatchNotAppliedCount: number
+    schedulerPatchNotAppliedCount: number
     allNewUnlearnedWordCount: number
     moiBadgeCount: number
     dailyNewlyTaggedCount: number
@@ -114,7 +114,7 @@ function getManifestMetadata(): DiagnosticBundle['metadata'] {
     manifestName,
     manifestVersion,
     manifestVersionName,
-    buildLabel: isSchedulerTelemetryDevBuild() ? 'v2-dev' : 'unknown',
+    buildLabel: isSchedulerTelemetryDevBuild() ? 'diagnostic' : 'production',
     devBuildDetected: isSchedulerTelemetryDevBuild(),
     userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -270,9 +270,9 @@ export function buildDiagnosticBundle(input: {
     computed: {
       integrityWarningCount: input.integrityLog?.summary?.integrityWarnings?.length ?? 0,
       ghostReviewCount: input.integrityLog?.summary?.ghostReviews?.length ?? 0,
-      v1V2DivergenceCount: input.integrityLog?.summary?.v1V2Divergence?.length ?? 0,
+      schedulerDivergenceCount: input.integrityLog?.summary?.schedulerDivergence?.length ?? 0,
       wrongHiddenAsCorrectCount: input.integrityLog?.summary?.wrongHiddenAsCorrect?.length ?? 0,
-      dryRunPatchNotAppliedCount: input.integrityLog?.summary?.dryRunPatchNotApplied?.length ?? 0,
+      schedulerPatchNotAppliedCount: input.integrityLog?.summary?.schedulerPatchNotApplied?.length ?? 0,
       allNewUnlearnedWordCount,
       moiBadgeCount: dailyNewlyTaggedCount,
       dailyNewlyTaggedCount,

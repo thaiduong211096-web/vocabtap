@@ -33,6 +33,9 @@ dictionary.json
 dictionary_import_*.json
 Test Runs/
 Test Logs/
+Test Log/
+*integrity-log*.json
+*diagnostic-bundle*.json
 *.diagnostic-bundle.json
 *.real-test-bundle.json
 *.storage-snapshot.json

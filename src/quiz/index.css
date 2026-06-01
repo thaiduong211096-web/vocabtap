@@ -56,20 +56,27 @@ body {
 .quiz-shell {
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   width: calc(100% - 32px);
   max-width: 720px;
   min-width: 0;
-  min-height: 340px;
+  min-height: 306px;
   height: 100vh;
   box-sizing: border-box;
   margin-inline: auto;
-  padding: 10px 0 8px;
-  gap: 8px;
+  padding: clamp(26px, 10vh, 96px) 0 12px;
+  gap: 6px;
   overflow: hidden;
 }
 
 .quiz-header {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  z-index: 20;
   flex: 0 0 auto;
+  width: calc(100% - 32px);
+  max-width: 720px;
   min-height: 36px;
   max-height: 44px;
   display: flex;
@@ -77,17 +84,20 @@ body {
   justify-content: space-between;
   gap: 0.4rem;
   overflow: hidden;
+  transform: translateX(-50%);
+  background: var(--bg);
 }
 
 .answer-region {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  margin-top: 0;
   min-height: 0;
   width: 100%;
   max-width: 720px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .diagnostic-summary {
@@ -101,6 +111,7 @@ body {
   overflow: hidden;
 }
 
+
 .diagnostic-summary:has([aria-expanded="true"]) {
   max-height: none;
 }
@@ -109,11 +120,13 @@ body {
 .choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, 1fr);
-  gap: 10px;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 6px;
   width: 100%;
   max-width: 720px;
-  height: clamp(220px, 34vh, 280px);
+  aspect-ratio: 16 / 8.6;
+  flex: 0 1 auto;
+  max-height: min(42vh, 390px);
   overflow: hidden;
   align-items: stretch;
   min-width: 0;
@@ -123,10 +136,12 @@ body {
 .choices-single {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   width: 100%;
   max-width: 720px;
-  height: clamp(220px, 34vh, 280px);
+  flex: 0 1 auto;
+  aspect-ratio: 16 / 8.6;
+  max-height: min(42vh, 390px);
   overflow: hidden;
   min-width: 0;
   min-height: 0;
@@ -138,6 +153,7 @@ body {
 
 .choice-btn {
   min-height: 0;
+  aspect-ratio: 16 / 8.6;
   border-radius: 1rem;
   border: 1px solid #1a2840;
   background: var(--surface);
@@ -146,7 +162,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 14px 16px;
+  padding: 6px 10px;
   gap: 0.12rem;
   transition: border-color 0.15s, background 0.15s, opacity 0.2s;
   text-align: left;
@@ -170,7 +186,13 @@ body {
 .choice-wrong   { border-color: var(--wrong)   !important; background: rgba(239,68,68,0.07)  !important; }
 .choice-dimmed  { opacity: 1; }
 
-.choice-label-row { display: flex; align-items: center; gap: 0.4rem; width: 100%; }
+.choice-label-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+}
 
 .choice-num {
   width: 1.6rem; height: 1.6rem; border-radius: 0.35rem;
@@ -183,7 +205,8 @@ body {
 .choice-num-wrong   { background: rgba(239,68,68,0.15)  !important; color: var(--wrong)   !important; }
 
 .choice-text {
-  font-size: clamp(14px, 1.8vw, 20px); font-weight: 600; color: var(--text);
+  flex: 1 1 auto;
+  font-size: clamp(0.74rem, 2.4vmin, 1.15rem); font-weight: 600; color: var(--text);
   font-family: 'Noto Sans JP', sans-serif; line-height: 1.2;
   word-break: normal;
   overflow-wrap: anywhere;
@@ -217,9 +240,8 @@ body {
 
 /* ---- Question ---- */
 .question-region {
-  flex: 0 0 auto;
-  height: clamp(120px, 22vh, 150px);
-  min-height: 0;
+  flex: 0 1 clamp(104px, 28vh, 188px);
+  min-height: clamp(96px, 22vh, 148px);
   width: 100%;
   max-width: 720px;
   display: flex;
@@ -231,7 +253,7 @@ body {
 }
 
 .question-scroll-area {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   height: 100%;
   min-height: 0;
   width: 100%;
@@ -241,31 +263,40 @@ body {
   justify-content: center;
   gap: 4px;
   overflow: hidden;
-  padding-top: 0;
+  padding-block: 0.2rem;
 }
 
 .question-text {
-  font-size: clamp(36px, 7vw, 64px);
-  font-weight: 700;
+  /* Keep the main quiz prompt readable when the popup/card is resized down.
+   * The old 20-24px floor made short Japanese prompts look tiny in compact
+   * windows, so keep a larger minimum while still allowing long text to wrap. */
+  flex: 0 1 auto;
+  min-height: 1.1em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(34px, min(9.4vw, 8.6vh), 72px);
+  font-weight: 750;
   text-align: center;
-  line-height: 1.05;
+  line-height: 1;
   word-break: break-word;
   overflow-wrap: anywhere;
   color: var(--text);
   font-family: 'Noto Sans JP', 'Segoe UI', sans-serif;
   width: 100%;
   max-width: 100%;
-  max-height: 2.6em;
+  max-height: none;
   overflow: hidden;
   padding: 0 0.25rem;
 }
 
 .reading {
-  /* Keep the reading row in the normal layout even before reveal. Toggling
-   * display:none/display:block added a new row under the centered question
-   * after every answer, which made the whole quiz body visibly jump. */
-  min-height: 1.35rem;
-  font-size: 1.1rem;
+  /* Keep the reading row reserved but hidden until the learner submits an
+   * answer. The .show class is added only in the revealed phase, restoring the
+   * previous quiz flow where furigana/reading appears after answering. */
+  flex: 0 1 auto;
+  min-height: 1.35em;
+  font-size: clamp(18px, min(3.4vw, 3.2vh), 36px);
   line-height: 1.25;
   color: color-mix(in srgb, var(--text) 72%, transparent);
   font-family: 'Noto Sans JP', sans-serif;
@@ -281,7 +312,7 @@ body {
   gap: 6px;
   flex-wrap: wrap;
   justify-content: center;
-  margin-top: 2px;
+  margin: 0 0 -4px;
   max-width: 100%;
   flex: 0 0 auto;
   min-width: 0;
@@ -312,8 +343,17 @@ body {
  * hidden. This gives users visible feedback while resizing medium-small quiz
  * windows and keeps the tags available longer. */
 @media (max-width: 520px), (max-height: 430px) {
+  .question-region {
+    flex-basis: clamp(92px, 25vh, 136px);
+    min-height: clamp(86px, 21vh, 116px);
+  }
+
   .question-text {
-    font-size: clamp(1.75rem, 8.6vmin, 40px);
+    font-size: clamp(32px, min(9vw, 7.6vh), 52px);
+  }
+
+  .reading {
+    font-size: clamp(16px, min(3.2vw, 3vh), 28px);
   }
 }
 
@@ -321,9 +361,14 @@ body {
  * clamped by the opener, so compact mode shrinks tag spacing/text instead of
  * hiding tags at the minimum supported size. */
 @media (max-width: 380px), (max-height: 340px) {
+  .question-region {
+    flex-basis: clamp(82px, 24vh, 104px);
+    min-height: clamp(78px, 20vh, 94px);
+  }
+
   .question-scroll-area {
-    justify-content: flex-start;
-    padding-top: 0.25rem;
+    justify-content: center;
+    padding-block: 0.15rem;
   }
 
   .quiz-tags {
@@ -338,7 +383,11 @@ body {
   }
 
   .question-text {
-    font-size: clamp(1.7rem, 8.2vmin, 36px);
+    font-size: clamp(30px, min(8.8vw, 7.2vh), 42px);
+  }
+
+  .reading {
+    font-size: clamp(15px, min(3vw, 2.8vh), 24px);
   }
 
   .choices {
@@ -353,8 +402,17 @@ body {
 }
 
 @media (max-height: 380px) {
+  .question-region {
+    flex-basis: clamp(88px, 24vh, 118px);
+    min-height: clamp(82px, 20vh, 100px);
+  }
+
   .question-text {
-    font-size: clamp(1.75rem, 8.2vmin, 40px);
+    font-size: clamp(30px, min(8.8vw, 7.2vh), 44px);
+  }
+
+  .reading {
+    font-size: clamp(15px, min(3vw, 2.8vh), 24px);
   }
 }
 

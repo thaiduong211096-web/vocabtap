@@ -8,18 +8,18 @@ const cleanBundle = {
     summary: {
       integrityWarnings: [],
       ghostReviews: [],
-      v1V2Divergence: [],
+      schedulerDivergence: [],
       wrongHiddenAsCorrect: [],
-      dryRunPatchNotApplied: [],
+      schedulerPatchNotApplied: [],
     },
     entries: [],
   },
   computed: {
     integrityWarningCount: 0,
     ghostReviewCount: 0,
-    v1V2DivergenceCount: 0,
+    schedulerDivergenceCount: 0,
     wrongHiddenAsCorrectCount: 0,
-    dryRunPatchNotAppliedCount: 0,
+    schedulerPatchNotAppliedCount: 0,
     poolCounts: {
       newQueue: 2,
       learningPool: 3,

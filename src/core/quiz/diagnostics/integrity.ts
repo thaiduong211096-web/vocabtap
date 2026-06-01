@@ -37,8 +37,8 @@ export interface IntegrityLogSummary {
   integrityWarnings: string[]
   ghostReviews: string[]
   wrongHiddenAsCorrect: string[]
-  v1V2Divergence: string[]
-  dryRunPatchNotApplied: string[]
+  schedulerDivergence: string[]
+  schedulerPatchNotApplied: string[]
 }
 
 export function summarizeV1Stats(stats: {
@@ -94,14 +94,14 @@ export function detectIntegrityWarnings(entry: Omit<IntegrityAnswerLogEntry, 'wa
   if (!entry.rawCorrect && entry.finalOutcome === 'correct' && v1CorrectDelta > 0 && v1WrongDelta === 0 && !rawWrongPreserved) warnings.push('wrong hidden as correct: raw wrong produced correct-only patch')
   if (entry.overrideStatus === 'wrong-to-correct' && overriddenWrongToCorrectDelta <= 0) warnings.push('wrong-to-correct override missing raw override audit counter')
   if (entry.generatedCompatibilityPatch && (entry.generatedCompatibilityPatch.correctCount + entry.generatedCompatibilityPatch.wrongCount) > entry.generatedCompatibilityPatch.attempts) warnings.push('compatibility patch has correct + wrong greater than attempts')
-  if (entry.generatedCompatibilityPatch && (entry.generatedCompatibilityPatch.correctCount + entry.generatedCompatibilityPatch.wrongCount) > (entry.beforeV1Stats.correctCount + entry.beforeV1Stats.wrongCount) && !entry.patchApplied) warnings.push('dry-run: patch generated but not applied')
+  if (entry.generatedCompatibilityPatch && (entry.generatedCompatibilityPatch.correctCount + entry.generatedCompatibilityPatch.wrongCount) > (entry.beforeV1Stats.correctCount + entry.beforeV1Stats.wrongCount) && !entry.patchApplied) warnings.push('scheduler patch generated but not applied')
 
   if (entry.beforeV2Progress && entry.afterV2Progress) {
     const before = summarizeV2Progress(entry.beforeV2Progress)
     const after = summarizeV2Progress(entry.afterV2Progress)
     const v2AttemptDelta = after.attempts - before.attempts
     if (v2AttemptDelta !== 1) warnings.push('V2 servedCount does not match expected attempt delta')
-    if (after.correctCount !== entry.afterV1Stats.correctCount || after.wrongCount !== entry.afterV1Stats.wrongCount) warnings.push('V1/V2 divergence: persisted stats disagree with simulated progress')
+    if (after.correctCount !== entry.afterV1Stats.correctCount || after.wrongCount !== entry.afterV1Stats.wrongCount) warnings.push('scheduler divergence: persisted stats disagree with simulated progress')
   }
 
   return warnings
@@ -114,8 +114,8 @@ export function buildIntegrityLogSummary(entries: readonly IntegrityAnswerLogEnt
     integrityWarnings: [],
     ghostReviews: [],
     wrongHiddenAsCorrect: [],
-    v1V2Divergence: [],
-    dryRunPatchNotApplied: [],
+    schedulerDivergence: [],
+    schedulerPatchNotApplied: [],
   }
   const suspicious = new Set<string>()
   for (const entry of entries) {
@@ -125,8 +125,8 @@ export function buildIntegrityLogSummary(entries: readonly IntegrityAnswerLogEnt
       suspicious.add(entry.wordId)
       if (warning.includes('ghost review')) summary.ghostReviews.push(line)
       if (warning.includes('wrong hidden as correct')) summary.wrongHiddenAsCorrect.push(line)
-      if (warning.includes('V1/V2 divergence')) summary.v1V2Divergence.push(line)
-      if (warning.includes('dry-run')) summary.dryRunPatchNotApplied.push(line)
+      if (warning.includes('scheduler divergence')) summary.schedulerDivergence.push(line)
+      if (warning.includes('patch generated but not applied')) summary.schedulerPatchNotApplied.push(line)
     }
   }
   summary.suspiciousWordIds = [...suspicious]

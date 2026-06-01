@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react'
+﻿import { useMemo, useState } from 'react'
 import type { Settings, Word } from '../shared/types'
 import type { AppLang } from '../shared/i18n'
 import { getT } from '../shared/locales'
 import { downloadDiagnosticBundle } from '../shared/diagnosticBundle'
-import { downloadIntegrityLog, isSchedulerTelemetryDevBuild } from '../shared/integrityLog'
 import DailyStatsPanel from './DailyStatsPanel'
 import LibraryStatsPanel from './LibraryStatsPanel'
 
@@ -186,27 +185,9 @@ export default function StatsPanel({ lang, words, settings, onEdit }: Props) {
   const [date, setDate] = useState<string>(today)
   const [period, setPeriod] = useState<Period>('year')
   const [periodOffset, setPeriodOffset] = useState<number>(0)
-  // Phase 0 telemetry: dev builds only. Lets us export the rolling
-  // QuizCard integrity log without leaving an action visible to normal
-  // users. Computed once at mount; manifest name does not change at
-  // runtime so memo deps are intentionally empty.
-  const showIntegrityLogExport = useMemo(() => isSchedulerTelemetryDevBuild(), [])
-  const [exportStatus, setExportStatus] = useState<string | null>(null)
   const [bundleExportStatus, setBundleExportStatus] = useState<string | null>(null)
-  const handleExportIntegrityLog = async () => {
-    setExportStatus('…')
-    const result = await downloadIntegrityLog()
-    if (result.ok) {
-      setExportStatus(`exported ${result.entryCount}`)
-    } else if (result.reason === 'empty') {
-      setExportStatus('empty')
-    } else {
-      setExportStatus('error')
-    }
-    setTimeout(() => setExportStatus(null), 4000)
-  }
   const handleExportDiagnosticBundle = async () => {
-    setBundleExportStatus('…')
+    setBundleExportStatus('â€¦')
     const result = await downloadDiagnosticBundle(words, settings, date)
     if (result.ok) {
       setBundleExportStatus(`exported ${result.wordCount}`)
@@ -244,8 +225,8 @@ export default function StatsPanel({ lang, words, settings, onEdit }: Props) {
 
   // Sub text under title
   const subText = tab === 'today'
-    ? `${formatDateShort(date, lang)}${date === today ? ' · ' + _t.dailyToday : ''}`
-    : `${period === 'year' ? _t.subPeriod12Months : period === 'quarter' ? _t.subPeriod13Weeks : _t.subPeriod5Weeks} · ${_t.subOverview}`
+    ? `${formatDateShort(date, lang)}${date === today ? ' Â· ' + _t.dailyToday : ''}`
+    : `${period === 'year' ? _t.subPeriod12Months : period === 'quarter' ? _t.subPeriod13Weeks : _t.subPeriod5Weeks} Â· ${_t.subOverview}`
 
   return (
     <div style={{ width: '100%', maxWidth: 1100, display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 28 }}>
@@ -296,48 +277,30 @@ export default function StatsPanel({ lang, words, settings, onEdit }: Props) {
                 onClick={() => setPeriodOffset((o) => Math.max(-(maxBackOffset), o - 1))}
                 disabled={periodOffset <= -(maxBackOffset)}
                 style={navBtnStyle(periodOffset <= -(maxBackOffset))}
-              >◂</button>
+              >â—‚</button>
               <span style={{ minWidth: 90, textAlign: 'center', fontWeight: 800, fontSize: 13 }}>{periodNavLabel}</span>
               <button
                 type="button"
                 onClick={() => setPeriodOffset((o) => Math.min(0, o + 1))}
                 disabled={periodOffset >= 0}
                 style={navBtnStyle(periodOffset >= 0)}
-              >▸</button>
+              >â–¸</button>
             </>
           )}
-          {showIntegrityLogExport && (
-            <>
-              <button
-                type="button"
-                onClick={handleExportIntegrityLog}
-                title="Phase 0 telemetry · DEV build only"
-                style={{
-                  ...barInputStyle,
-                  padding: '0 10px',
-                  cursor: 'pointer',
-                  color: 'var(--text-muted)',
-                  fontWeight: 700,
-                }}
-              >
-                {exportStatus ? `log: ${exportStatus}` : 'Export V2 log'}
-              </button>
-              <button
-                type="button"
-                onClick={handleExportDiagnosticBundle}
-                title="DEV build only · Exports scheduler diagnostics for real-world analysis"
-                style={{
-                  ...barInputStyle,
-                  padding: '0 10px',
-                  cursor: 'pointer',
-                  color: 'var(--text-muted)',
-                  fontWeight: 700,
-                }}
-              >
-                {bundleExportStatus ? `bundle: ${bundleExportStatus}` : 'Export Diagnostic Bundle'}
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            onClick={handleExportDiagnosticBundle}
+            title="Exports scheduler support diagnostics"
+            style={{
+              ...barInputStyle,
+              padding: '0 10px',
+              cursor: 'pointer',
+              color: 'var(--text-muted)',
+              fontWeight: 700,
+            }}
+          >
+            {bundleExportStatus ? `support: ${bundleExportStatus}` : 'Export Support Bundle'}
+          </button>
         </div>
       </div>
 

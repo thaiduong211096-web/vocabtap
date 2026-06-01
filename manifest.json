@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VocabTap",
-  "version": "1.9.13",
+  "version": "2.0.0",
   "minimum_chrome_version": "110",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtOVzUAXWKRmCI9Ek31UVLWcyZ8LkEVIz2RqqfHV16sZdds+ua3Ht8/yIJXsNlQd3K/Pbke/4NMCoiZiVDkMI+YDVyDdMtMQlA2NRB5yUCX/nA1mQp+wCTMcMMLIqoUmYSeIR/jfs6kHKu25ukKMOGd9HJdwTuoU0gl8SLjfoCzk+3vicRF0+Lsdwfp6zc8yYXmEjFAk8uGhjqKuOJoUToP5d/tt8yDF99fnUyR6zau/8Kdhi1PYdqQF+61USLSwjqE2UXMliojBSGnw8egL/FwFKfWm51m/D3WinJrNHSRiv9FhlqwBAh+EsiVIfQcc6L06ozU7mpGZ1owfSJQ09PQIDAQAB",
   "description": "Learn vocabulary on the web with multi-language UI, decks, smart quiz, offline dictionary and cloud sync.",

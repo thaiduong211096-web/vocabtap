@@ -7,10 +7,10 @@ Use this when real-world scheduler testing needs one JSON file instead of screen
 1. Install and use the DEV build normally for a few quiz sessions or a few days.
 2. Open the Options page.
 3. Open `Stats`.
-4. Click `Export Diagnostic Bundle` near the existing `Export V2 log` button.
+4. Click `Export Support Bundle`.
 5. Keep the downloaded `vocabtap-diagnostic-bundle-YYYYMMDD-HHMMSS.json` file for analysis.
 
-The button is dev-only and uses the same DEV-build visibility check as `Export V2 log`.
+The bundle is a support artifact for scheduler, counter, badge, and integrity investigations.
 
 ## Analyze locally
 
@@ -26,8 +26,8 @@ The analyzer prints:
 - `exportedAt`
 - total integrity warnings
 - ghost reviews
-- V1/V2 divergence
-- dry-run patches not applied
+- scheduler integrity warnings
+- scheduler patches not applied
 - scheduler pool counts
 - `MỚI` badge count vs daily `Từ mới gặp` count
 - suspicious repeated words from the rolling log

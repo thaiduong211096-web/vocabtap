@@ -78,8 +78,8 @@ function installChromePreviewMock() {
       language: 'vi',
       theme: 'light',
       questionsPerSession: 4,
-      answerInputType: 'text-input',
-      defaultQuizMode: 'free-writing',
+      answerInputType: 'multiple-choice',
+      defaultQuizMode: 'jp-vn',
     },
     words: previewWords,
     decks: [

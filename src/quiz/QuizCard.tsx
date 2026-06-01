@@ -1,22 +1,16 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+﻿import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Word, Settings, DEFAULT_SETTINGS, type LanguageCode } from '../shared/types'
 import type { AppLang } from '../shared/i18n'
 import { buildPoolFromLegacyFilter, buildQuizPool, hasQuizSelection, type LegacyQuizFilter, type QuizRequest } from '../shared/quizPool'
 import { hydrateWordStats } from '../shared/wordStats'
 import { flushWordProgressPatchesToWords, getWords, saveWordProgressPatches, updateSettings } from '../shared/storage'
-import { INTERNAL_V2_INTEGRITY_LOG_KEY } from '../shared/integrityLog'
+import { SCHEDULER_INTEGRITY_LOG_KEY } from '../shared/integrityLog'
 import { recordDailyAttempt, recordDailyQuizSession } from '../shared/dailyStats'
 import { getJlptDisplayLabel, getPosLabel, resolveAppLanguage, setDocumentLanguage } from '../shared/i18n'
 import { getT } from '../shared/locales'
 import { speakText } from '../shared/tts'
 import { getReviewUrl, hasReviewUrl, openExternalUrl } from '../shared/links'
 import { getEngagementState, markReviewPromptShown, shouldShowReviewPrompt, updateEngagementState } from '../shared/engagement'
-import {
-  INTERNAL_V2_QUIZ_CONFIG_KEY,
-  resolveHiddenInternalV2QuizConfig,
-  validateHiddenInternalV2Mode,
-  type HiddenInternalV2Diagnostics,
-} from '../core/quiz/controllers/hiddenInternalV2Mode'
 import {
   buildIntegrityLogSummary,
   detectIntegrityWarnings,
@@ -290,15 +284,15 @@ function applyReviewOutcome(
       quizMode as ReviewQuizMode,
     ),
   )
-  // Phase 4 (BUG-3 + BUG-7): autoLearn / MỚI badge parity.
+  // Phase 4 (BUG-3 + BUG-7): autoLearn / Má»šI badge parity.
   //
   // The auto-quiz path (applyAutoQuizAnswer in rotatingScheduler) advances
   // autoLearnType / autoLearnProgress on every answer. Before Phase 4 the
   // manual review path left these fields alone, so a word answered
-  // correctly through manual review kept its MỚI badge forever even after
+  // correctly through manual review kept its Má»šI badge forever even after
   // the SRS scheduler had moved it well past `learningPool`.
   //
-  // We only mirror the BADGE fields here — schedulerPool, nextReviewAt,
+  // We only mirror the BADGE fields here â€” schedulerPool, nextReviewAt,
   // recentReviewStreak etc. are deliberately NOT touched, because manual
   // review uses the standard SRS path (getNextSchedulerPoolAfterAnswer
   // above) and auto-quiz uses a tighter follow-up path; mixing the two
@@ -352,8 +346,8 @@ function speakAsync(text: string, settings: Settings, sourceLangHint?: LanguageC
 }
 
 function normalizeJP(s: string): string {
-  // Trim, lowercase, fold half/full-width katakana → hiragana so 'タベル' and
-  // 'たべる' compare equal. Also collapses internal whitespace.
+  // Trim, lowercase, fold half/full-width katakana â†’ hiragana so 'ã‚¿ãƒ™ãƒ«' and
+  // 'ãŸã¹ã‚‹' compare equal. Also collapses internal whitespace.
   return s.trim().toLowerCase()
     .replace(/[\u30A1-\u30F6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
     .replace(/\s+/g, ' ')
@@ -390,7 +384,7 @@ function levenshtein(a: string, b: string): number {
   return prev[m]
 }
 
-// Quizlet-like typo tolerance. Very short answers (≤3) require exact match
+// Quizlet-like typo tolerance. Very short answers (â‰¤3) require exact match
 // because a single typo would change the meaning entirely; longer answers
 // accept up to ~25% character difference.
 function maxTypoFor(len: number): number {
@@ -401,10 +395,10 @@ function maxTypoFor(len: number): number {
 }
 
 // Split a definition string on common alternative-answer separators so a
-// vocabulary entry like "học, học tập / nghiên cứu" accepts any of the
+// vocabulary entry like "há»c, há»c táº­p / nghiÃªn cá»©u" accepts any of the
 // three terms.
 function splitAlternatives(s: string): string[] {
-  return s.split(/[,;/、；]/).flatMap(x => {
+  return s.split(/[,;/ã€ï¼›]/).flatMap(x => {
     const t = x.trim()
     return t ? [t] : []
   })
@@ -494,16 +488,16 @@ const JLPT_COLOR: Record<string, string> = {
 }
 
 const POS_COLOR: Record<string, { bg: string; color: string }> = {
-  'danh từ':      { bg: '#0d47a1', color: '#bbdefb' },
-  'động từ':      { bg: '#1b5e20', color: '#c8e6c9' },
-  'tính từ':      { bg: '#7e5600', color: '#fff9c4' },
-  'tính từ-na':   { bg: '#6d4c00', color: '#ffe0b2' },
-  'phó từ':       { bg: '#880e4f', color: '#fce4ec' },
-  'trạng từ':     { bg: '#4a148c', color: '#e1bee7' },
-  'trợ từ':       { bg: '#37474f', color: '#eceff1' },
-  'liên từ':      { bg: '#1a237e', color: '#c5cae9' },
-  'thán từ':      { bg: '#4e342e', color: '#efebe9' },
-  'tiếp đầu ngữ': { bg: '#2e7d32', color: '#dcedc8' },
+  'danh tá»«':      { bg: '#0d47a1', color: '#bbdefb' },
+  'Ä‘á»™ng tá»«':      { bg: '#1b5e20', color: '#c8e6c9' },
+  'tÃ­nh tá»«':      { bg: '#7e5600', color: '#fff9c4' },
+  'tÃ­nh tá»«-na':   { bg: '#6d4c00', color: '#ffe0b2' },
+  'phÃ³ tá»«':       { bg: '#880e4f', color: '#fce4ec' },
+  'tráº¡ng tá»«':     { bg: '#4a148c', color: '#e1bee7' },
+  'trá»£ tá»«':       { bg: '#37474f', color: '#eceff1' },
+  'liÃªn tá»«':      { bg: '#1a237e', color: '#c5cae9' },
+  'thÃ¡n tá»«':      { bg: '#4e342e', color: '#efebe9' },
+  'tiáº¿p Ä‘áº§u ngá»¯': { bg: '#2e7d32', color: '#dcedc8' },
 }
 
 function getSchedulerPoolDisplay(word: Word, lang: Lang): string {
@@ -592,13 +586,6 @@ function resolveTheme(theme: Settings['theme']): 'light' | 'dark' {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-function formatElapsedTime(ms: number): string {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000))
-  const minutes = Math.floor(totalSeconds / 60)
-  const seconds = totalSeconds % 60
-  return `${minutes}:${String(seconds).padStart(2, '0')}`
-}
-
 // ---- Sub-components ----
 
 function CircularTimer({ timeLeft, maxTime, isLightTheme }: { timeLeft: number; maxTime: number; isLightTheme: boolean }) {
@@ -636,6 +623,13 @@ function AutoCloseBar({ delay, correct }: { delay: number; correct: boolean }) {
       <div ref={ref} style={{ height: '100%', width: '100%', borderRadius: 1, background: correct ? '#22c55e' : '#ef4444' }} />
     </div>
   )
+}
+
+function formatElapsedTime(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
 interface LiveTimerBarLabels {
@@ -713,8 +707,8 @@ function LiveTimerBar({
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: isLightTheme ? '#475569' : '#64748b', fontSize: '0.58rem', whiteSpace: 'nowrap' }}>
-          <span>{labels.fast} {`≤ ${formatSecondsLabel(speedThresholds.fastMaxMs)}`}</span>
-          <span>{labels.medium} {`≤ ${formatSecondsLabel(speedThresholds.mediumMaxMs)}`}</span>
+          <span>{labels.fast} {`â‰¤ ${formatSecondsLabel(speedThresholds.fastMaxMs)}`}</span>
+          <span>{labels.medium} {`â‰¤ ${formatSecondsLabel(speedThresholds.mediumMaxMs)}`}</span>
           <span>{labels.slow} {`> ${formatSecondsLabel(speedThresholds.mediumMaxMs)}`}</span>
         </div>
       </div>
@@ -768,9 +762,7 @@ export default function QuizCard() {
   const [autoPronounceAfterAnswer, setAutoPronounceAfterAnswer] = useState(false)
   const [showReviewPrompt, setShowReviewPrompt] = useState(false)
   const [deckSourceLang, setDeckSourceLang] = useState<LanguageCode>('ja')
-  const [hiddenV2Diagnostics, setHiddenV2Diagnostics] = useState<HiddenInternalV2Diagnostics | null>(null)
-  const [integritySummary, setIntegritySummary] = useState<IntegrityLogSummary | null>(null)
-  const [showHiddenV2DiagnosticsDetails, setShowHiddenV2DiagnosticsDetails] = useState(false)
+  const [, setIntegritySummary] = useState<IntegrityLogSummary | null>(null)
 
   const inputRef        = useRef<HTMLInputElement>(null)
   const advanceTimer    = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -846,7 +838,7 @@ export default function QuizCard() {
     const summary = buildIntegrityLogSummary(integrityLogRef.current)
     setIntegritySummary(summary)
     void chrome.storage.local.set({
-      [INTERNAL_V2_INTEGRITY_LOG_KEY]: {
+      [SCHEDULER_INTEGRITY_LOG_KEY]: {
         updatedAt: Date.now(),
         summary,
         entries: integrityLogRef.current,
@@ -889,7 +881,7 @@ export default function QuizCard() {
     async function init() {
       const [words, localResult, sessionResult] = await Promise.all([
         getWords(),
-        chrome.storage.local.get(['settings', 'schedulerActivePools', INTERNAL_V2_QUIZ_CONFIG_KEY]),
+        chrome.storage.local.get(['settings', 'schedulerActivePools']),
         chrome.storage.session.get(['quizFilter', 'quizRequest', 'quizAutoPronounceAfterAnswer']),
       ])
       const stored = localResult['settings'] as Partial<Settings> | undefined
@@ -939,7 +931,7 @@ export default function QuizCard() {
         ? Math.max(1, request.count)
         : null
       // Free-writing now uses the same per-session question count as the
-      // other modes — the legacy `freeWritingQuestionsPerSession` override
+      // other modes â€” the legacy `freeWritingQuestionsPerSession` override
       // was capping auto quizzes to a single question.
       const sessionLimit = requestedCount ?? s.questionsPerSession
       const schedulerMode = resolveSchedulerMode(request)
@@ -980,36 +972,6 @@ export default function QuizCard() {
 
       if (sessionWords.length === 0) { setPhase('empty'); return }
 
-      const manifestName = chrome.runtime.getManifest?.().name
-      const { config: internalV2Config, status: internalV2ConfigStatus } = resolveHiddenInternalV2QuizConfig({
-        raw: localResult[INTERNAL_V2_QUIZ_CONFIG_KEY],
-        devBuildDetected: /\bDEV\b|Internal V2/i.test(manifestName ?? ''),
-        manifestName,
-      })
-      const hiddenV2Result = validateHiddenInternalV2Mode({
-        config: internalV2Config,
-        configStatus: internalV2ConfigStatus,
-        words: migratedWords.words,
-        settings: s,
-        request,
-        filter,
-        now: Date.now(),
-        random: { next: () => Math.random() },
-        v1SessionWordIds: sessionWords.map((word) => word.id),
-      })
-      if (internalV2Config.enabled || hiddenV2Result.diagnostics.fallbackReason) {
-        setHiddenV2Diagnostics(hiddenV2Result.diagnostics)
-        console.info('[VocabTap internal V2]', hiddenV2Result.useV2 ? 'dry-run validation passed; UI remains V1-rendered' : 'fallback to V1', {
-          configStatus: internalV2ConfigStatus,
-          diagnostics: hiddenV2Result.diagnostics,
-        })
-      } else {
-        setHiddenV2Diagnostics(null)
-      }
-      if (!hiddenV2Result.useV2 && hiddenV2Result.diagnostics.fallbackReason && internalV2Config.enabled) {
-        console.warn('[VocabTap internal V2] emergency fallback to V1:', hiddenV2Result.diagnostics.fallbackReason)
-      }
-
       const useTextInput = s.answerInputType === 'text-input' || s.defaultQuizMode === 'free-writing'
       setSession(sessionWords.map(w => {
         const autoQuizItem = autoQuizItemsById.get(w.id)
@@ -1024,7 +986,7 @@ export default function QuizCard() {
         }
       }))
       // Count this quiz session for the daily stats dashboard. Fire-and-forget
-      // — a storage write failure should never block the quiz from rendering.
+      // â€” a storage write failure should never block the quiz from rendering.
       void recordDailyQuizSession().catch(() => {})
       setPhase('question')
     }
@@ -1090,7 +1052,7 @@ export default function QuizCard() {
         // Suppress self-echo: skip setAllWords if this change came from our
         // own recent scheduleWordsWrite/flushWordsWriteNow call. Without this,
         // every answer triggered a second re-render with identical data.
-        // NOTE: only skip the `words` branch — we must still process other
+        // NOTE: only skip the `words` branch â€” we must still process other
         // keys (settings, etc.) from the same event if chrome batches them.
         const sinceSelfWrite = Date.now() - selfWroteWordsAtRef.current
         if (sinceSelfWrite >= SELF_ECHO_WINDOW_MS) {
@@ -1277,7 +1239,7 @@ export default function QuizCard() {
             .catch(() => {})
         }
       } catch {
-        // window.screenX is throwy in detached frames — ignore.
+        // window.screenX is throwy in detached frames â€” ignore.
       }
     }
 
@@ -1363,12 +1325,12 @@ export default function QuizCard() {
             recordedAt: Date.now(),
           } satisfies Omit<IntegrityAnswerLogEntry, 'warnings'>
           appendIntegrityLog({ ...integrityDraft, warnings: detectIntegrityWarnings(integrityDraft) })
-          // Phase 1 — atomic persistence (BUG-1 fix).
+          // Phase 1 â€” atomic persistence (BUG-1 fix).
           //
           // applySingleWordUpdate stages the updated word into
           // pendingWordProgressByIdRef and schedules debounced writers
           // (350 ms patch + 45 s merge). Before Phase 1, closing the popup
-          // inside the 350 ms window threw the answer away — the user
+          // inside the 350 ms window threw the answer away â€” the user
           // would see "0/0/0/X.Xs" rows in the Daily UI because the daily
           // attempt was recorded but the lifetime patch was never written
           // to chrome.storage.local.
@@ -1422,7 +1384,7 @@ export default function QuizCard() {
         }
       }
       if (nextIndex >= session.length) {
-        // Final question answered — the per-answer flushWordsWriteNow()
+        // Final question answered â€” the per-answer flushWordsWriteNow()
         // above has already drained the pending map for the last answer,
         // so this is a defensive no-op for the answered-question path.
         // Still required for the rare branch where no answer was pending
@@ -1522,7 +1484,7 @@ export default function QuizCard() {
     setVerdictExpected(verdict ? verdict.expected : [])
     setPhase('revealed')
     if (verdict?.status === 'almost') {
-      // Pause: do not auto-advance — user must click 'Tôi đúng' or 'Tôi sai'.
+      // Pause: do not auto-advance â€” user must click 'TÃ´i Ä‘Ãºng' or 'TÃ´i sai'.
       return
     }
     const delays = ADVANCE_DELAY[settings.advanceSpeed] ?? ADVANCE_DELAY['normal']
@@ -1726,7 +1688,7 @@ export default function QuizCard() {
 
   if (phase === 'empty') return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: 10, padding: 16, textAlign: 'center' }}>
-      <div style={{ fontSize: '2rem' }}>🎉</div>
+      <div style={{ fontSize: '2rem' }}>ðŸŽ‰</div>
       <div style={{ fontWeight: 700, fontSize: '1rem' }}>{lang.emptyTitle}</div>
       <div style={{ color: '#475569', fontSize: '0.82rem' }}>{lang.emptyBody}</div>
       <button onClick={() => window.close()} style={{ marginTop: 6, padding: '7px 18px', background: '#38bdf8', color: '#000', border: 'none', borderRadius: 10, fontWeight: 700, cursor: 'pointer' }}>{lang.close}</button>
@@ -1812,7 +1774,7 @@ export default function QuizCard() {
               }}
               title={completedGroups.join(', ')}
             >
-              {completedGroups.join(' • ')}
+              {completedGroups.join(' â€¢ ')}
             </div>
           </div>
         )}
@@ -1956,7 +1918,7 @@ export default function QuizCard() {
   const isWaitingForFirstInteraction = phase === 'question' && index === 0 && !questionTimerRunning && !hasInteractedWithQuizRef.current
   const sessionProgress = session.length > 0 ? (index + 1) / session.length : 0
 
-  // Note của từ được chọn sai (để giải thích tại sao sai)
+  // Note cá»§a tá»« Ä‘Æ°á»£c chá»n sai (Ä‘á»ƒ giáº£i thÃ­ch táº¡i sao sai)
   const wrongChoiceNote = phase === 'revealed' && isCorrect === false && selectedChoice
     ? (() => {
         const wrongWord = effectiveMode === 'jp-vn'
@@ -2017,7 +1979,7 @@ export default function QuizCard() {
           title={lang.autoPronounceTip}
           aria-label={lang.autoPronounceLabel}
         >
-          {autoPronounceAfterAnswer ? '🔊' : '🔇'}
+          {autoPronounceAfterAnswer ? 'ðŸ”Š' : 'ðŸ”‡'}
         </button>
         <button
           className="mode-btn"
@@ -2060,7 +2022,7 @@ export default function QuizCard() {
           {!isMultipleChoice && phase === 'revealed' && !isCorrect && (
             <div className={verdictStatus === 'almost' ? 'almost-answer' : 'correct-answer'}>
               {verdictStatus === 'almost' && <span className="almost-tag">{lang.almostTag}</span>}
-              → {(verdictExpected.length > 0
+              â†’ {(verdictExpected.length > 0
                   ? verdictExpected.join(' / ')
                   : (effectiveMode === 'free-writing' ? `${word.reading}${word.definition ? ` / ${word.definition}` : ''}` : correctAnswer))}
             </div>
@@ -2068,102 +2030,44 @@ export default function QuizCard() {
         </div>
       </div>
 
-      {/* Tags - hidden by CSS on very small quiz windows to preserve space for the question text */}
-      {(word.tags?.jlpt || word.tags?.partOfSpeech || word.stats.schedulerPool || item.learningLabel) && (
-        <div className="quiz-tags">
-            {item.learningLabel && (
-              <span className="tag" style={{ background: 'rgba(34,197,94,0.14)', color: isLightTheme ? '#166534' : '#86efac', borderColor: 'rgba(34,197,94,0.45)' }}>
-                {item.learningLabel}
-              </span>
-            )}
-            {word.tags?.jlpt && (() => {
-              const c = JLPT_COLOR[word.tags.jlpt] ?? '#38bdf8'
-              return (
-                <span className="tag" style={{ background: `${c}22`, color: c, borderColor: `${c}55` }}>
-                  {getJlptDisplayLabel(word.tags.jlpt, getLang(settings))}
-                </span>
-              )
-            })()}
-            {word.tags?.partOfSpeech && (() => {
-              const ps = POS_COLOR[word.tags.partOfSpeech] ?? { bg: '#37474f', color: '#eceff1' }
-              return (
-                <span className="tag" style={{ background: `${ps.bg}cc`, color: ps.color, borderColor: `${ps.bg}` }}>
-                  {getPosLabel(word.tags.partOfSpeech, getLang(settings))}
-                </span>
-              )
-            })()}
-            <span className="tag" style={{ background: 'rgba(148,163,184,0.14)', color: isLightTheme ? '#334155' : '#cbd5e1', borderColor: 'rgba(148,163,184,0.35)' }}>
-              {getSchedulerPoolDisplay(word, getLang(settings))}
-            </span>
-            {(() => {
-              const progress = getSchedulerProgressDisplay(word)
-              if (!progress) return null
-              return (
-                <span className="tag" style={{ background: 'rgba(59,130,246,0.12)', color: '#60a5fa', borderColor: 'rgba(96,165,250,0.45)' }}>
-                  {progress}
-                </span>
-              )
-            })()}
-        </div>
-      )}
-
       {/* Answer area */}
       <div className="answer-region">
-        {hiddenV2Diagnostics && (
-          <div
-            className="diagnostic-summary"
-            style={{
-              border: hiddenV2Diagnostics.fallbackReason ? '1px solid rgba(248,113,113,0.55)' : '1px solid rgba(56,189,248,0.45)',
-              background: hiddenV2Diagnostics.fallbackReason ? 'rgba(127,29,29,0.22)' : 'rgba(8,47,73,0.28)',
-              color: resolveTheme(settings.theme) === 'light' ? '#0f172a' : '#e0f2fe',
-            }}
-          >
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation()
-                setShowHiddenV2DiagnosticsDetails((prev) => !prev)
-              }}
-              style={{
-                width: '100%',
-                padding: 0,
-                border: 0,
-                background: 'transparent',
-                color: 'inherit',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-                font: 'inherit',
-                fontWeight: 800,
-                textAlign: 'left',
-              }}
-              aria-expanded={showHiddenV2DiagnosticsDetails}
-            >
-              <span>{hiddenV2Diagnostics.fallbackReason ? `Internal V2 fallback · ${hiddenV2Diagnostics.fallbackReason}` : 'Internal V2 dry-run · validated · writes disabled'}</span>
-              <span aria-hidden="true">{showHiddenV2DiagnosticsDetails ? '▴' : '▾'}</span>
-            </button>
-            {showHiddenV2DiagnosticsDetails && (
-              <div style={{ marginTop: 5, maxHeight: 128, overflowY: 'auto', overflowX: 'hidden', overscrollBehavior: 'contain', wordBreak: 'break-word' }}>
-                <div>{`config: ${JSON.stringify(hiddenV2Diagnostics.config)} loaded: ${hiddenV2Diagnostics.configLoaded} source: ${hiddenV2Diagnostics.storageSource}`}</div>
-                <div>{`rawConfig: ${JSON.stringify(hiddenV2Diagnostics.rawConfig)} devBuild: ${hiddenV2Diagnostics.devBuildDetected} manifest: ${hiddenV2Diagnostics.manifestName ?? 'unknown'}`}</div>
-                <div>{`ids: ${hiddenV2Diagnostics.selectedWordIds.slice(0, 8).join(', ') || 'none'}`}</div>
-                <div>{`roles: ${JSON.stringify(hiddenV2Diagnostics.itemRoles)} pools: ${JSON.stringify(hiddenV2Diagnostics.poolDistribution)}`}</div>
-                <div>{`commands: ${JSON.stringify(hiddenV2Diagnostics.compatibilityCommands)} overlapWithV1: ${hiddenV2Diagnostics.overlapWithV1}`}</div>
-                {hiddenV2Diagnostics.warnings.length > 0 && <div>{`warnings: ${hiddenV2Diagnostics.warnings.join(' | ')}`}</div>}
-                {integritySummary && (
-                  <div style={{ marginTop: 6, borderTop: '1px solid rgba(125,211,252,0.35)', paddingTop: 6 }}>
-                    <div>{`Integrity warnings: ${integritySummary.integrityWarnings.slice(0, 4).join(' | ') || 'none'}`}</div>
-                    <div>{`Ghost reviews: ${integritySummary.ghostReviews.slice(0, 4).join(' | ') || 'none'}`}</div>
-                    <div>{`Wrong hidden as correct: ${integritySummary.wrongHiddenAsCorrect.slice(0, 4).join(' | ') || 'none'}`}</div>
-                    <div>{`V1/V2 divergence: ${integritySummary.v1V2Divergence.slice(0, 4).join(' | ') || 'none'}`}</div>
-                    <div>{`Dry-run: patch generated but not applied: ${integritySummary.dryRunPatchNotApplied.slice(0, 4).join(' | ') || 'none'}`}</div>
-                    <div>{`Suspicious words: ${integritySummary.suspiciousWordIds.join(', ') || 'none'} logKey: ${INTERNAL_V2_INTEGRITY_LOG_KEY}`}</div>
-                  </div>
-                )}
-              </div>
-            )}
+        {/* Tags - keep quiz metadata above the answer card it describes. */}
+        {(word.tags?.jlpt || word.tags?.partOfSpeech || word.stats.schedulerPool || item.learningLabel) && (
+          <div className="quiz-tags">
+              {item.learningLabel && (
+                <span className="tag" style={{ background: 'rgba(34,197,94,0.14)', color: isLightTheme ? '#166534' : '#86efac', borderColor: 'rgba(34,197,94,0.45)' }}>
+                  {item.learningLabel}
+                </span>
+              )}
+              {word.tags?.jlpt && (() => {
+                const c = JLPT_COLOR[word.tags.jlpt] ?? '#38bdf8'
+                return (
+                  <span className="tag" style={{ background: `${c}22`, color: c, borderColor: `${c}55` }}>
+                    {getJlptDisplayLabel(word.tags.jlpt, getLang(settings))}
+                  </span>
+                )
+              })()}
+              {word.tags?.partOfSpeech && (() => {
+                const ps = POS_COLOR[word.tags.partOfSpeech] ?? { bg: '#37474f', color: '#eceff1' }
+                return (
+                  <span className="tag" style={{ background: `${ps.bg}cc`, color: ps.color, borderColor: `${ps.bg}` }}>
+                    {getPosLabel(word.tags.partOfSpeech, getLang(settings))}
+                  </span>
+                )
+              })()}
+              <span className="tag" style={{ background: 'rgba(148,163,184,0.14)', color: isLightTheme ? '#334155' : '#cbd5e1', borderColor: 'rgba(148,163,184,0.35)' }}>
+                {getSchedulerPoolDisplay(word, getLang(settings))}
+              </span>
+              {(() => {
+                const progress = getSchedulerProgressDisplay(word)
+                if (!progress) return null
+                return (
+                  <span className="tag" style={{ background: 'rgba(59,130,246,0.12)', color: '#60a5fa', borderColor: 'rgba(96,165,250,0.45)' }}>
+                    {progress}
+                  </span>
+                )
+              })()}
           </div>
         )}
         <div className="quiz-timer-strip">
@@ -2214,8 +2118,8 @@ export default function QuizCard() {
                     <span className="choice-text">{choice}</span>
                   </div>
                   {!isSingleCol && <div className={`choice-sub${phase === 'revealed' && subInfo ? ' choice-sub-visible' : ''}`}>{subInfo ? (() => { const hasKanji = /[\u4e00-\u9faf\u3400-\u4dbf]/.test(subInfo.kanji || ''); return hasKanji && subInfo.reading && subInfo.kanji !== subInfo.reading ? <>{subInfo.kanji} <span style={{ opacity: 0.75 }}>{subInfo.reading}</span></> : <span>{subInfo.kanji || subInfo.reading}</span>; })() : '\u00a0'}</div>}
-                  {phase === 'revealed' && isC && <span className="choice-icon choice-icon-correct">✓</span>}
-                  {isW && <span className="choice-icon choice-icon-wrong">✕</span>}
+                  {phase === 'revealed' && isC && <span className="choice-icon choice-icon-correct">âœ“</span>}
+                  {isW && <span className="choice-icon choice-icon-wrong">âœ•</span>}
                 </button>
               )
             })}
@@ -2246,17 +2150,17 @@ export default function QuizCard() {
             {phase === 'revealed' && verdictStatus === 'almost' && (
               <div className="verdict-actions">
                 <button type="button" className="btn-verdict btn-verdict-correct" onClick={() => overrideVerdict(true)}>
-                  ✓ {lang.iWasRight}
+                  âœ“ {lang.iWasRight}
                 </button>
                 <button type="button" className="btn-verdict btn-verdict-wrong" onClick={() => overrideVerdict(false)}>
-                  ✕ {lang.iWasWrong}
+                  âœ• {lang.iWasWrong}
                 </button>
               </div>
             )}
             {phase === 'revealed' && verdictStatus === 'wrong' && !isCorrect && (
               <div className="verdict-actions">
                 <button type="button" className="btn-verdict btn-verdict-correct" onClick={() => overrideVerdict(true)}>
-                  ✓ {lang.iWasRight}
+                  âœ“ {lang.iWasRight}
                 </button>
               </div>
             )}
@@ -2264,7 +2168,7 @@ export default function QuizCard() {
         )}
       </div>
 
-      {/* Note của từ chọn sai - giải thích tại sao sai */}
+      {/* Note cá»§a tá»« chá»n sai - giáº£i thÃ­ch táº¡i sao sai */}
       {wrongChoiceNote && (
         <div className="note-text" style={{ width: '100%', borderColor: 'rgba(239,68,68,0.3)', background: 'rgba(239,68,68,0.05)' }}>
           <span className="note-label" style={{ color: '#f87171' }}>{lang.wrongNotes}</span>
@@ -2272,7 +2176,7 @@ export default function QuizCard() {
         </div>
       )}
 
-      {/* Auto-close bar — keep a reserved slot so reveal/advance feedback does
+      {/* Auto-close bar â€” keep a reserved slot so reveal/advance feedback does
           not add/remove vertical height and shift the popup UI. */}
       <div style={{ height: 2, flexShrink: 0 }}>
         {phase === 'revealed' && verdictStatus !== 'almost' && (

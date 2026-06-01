@@ -84,4 +84,4 @@ Everything required to reproduce the uploaded build is present (`src/`, `tools/`
 
 ## License
 
-Proprietary — see project owner. Source provided to AMO/Chrome Web Store reviewers solely for review purposes.
+Released under the [MIT License](LICENSE). You are free to use, modify, and distribute this software, provided the copyright notice and license are retained.
